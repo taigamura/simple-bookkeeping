@@ -157,4 +157,43 @@ describe('SettingsSheet', () => {
     renderSheet();
     expect(screen.getByLabelText('JPY ¥').props.accessibilityHint).toContain('symbol only');
   });
+
+  describe('Ads section (ADR-0009)', () => {
+    const removeAds = (over = {}) => ({
+      owned: false,
+      price: '¥300' as string | null,
+      busy: false,
+      onBuy: jest.fn(),
+      onRestore: jest.fn(),
+      ...over,
+    });
+
+    it('is absent without removeAds props', () => {
+      renderSheet();
+      expect(screen.queryByTestId('settings-ads')).toBeNull();
+    });
+
+    it('shows Remove ads with the store price and Restore purchases', () => {
+      const ads = removeAds();
+      renderSheet({ removeAds: ads });
+      expect(screen.getByTestId('settings-remove-ads-price')).toHaveTextContent('¥300');
+      fireEvent.press(screen.getByLabelText('Remove ads, ¥300'));
+      expect(ads.onBuy).toHaveBeenCalled();
+      fireEvent.press(screen.getByLabelText('Restore purchases'));
+      expect(ads.onRestore).toHaveBeenCalled();
+    });
+
+    it('shows a placeholder until StoreKit answers with a price', () => {
+      renderSheet({ removeAds: removeAds({ price: null }) });
+      expect(screen.getByTestId('settings-remove-ads-price')).toHaveTextContent('…');
+      expect(screen.getByLabelText('Remove ads')).toBeTruthy();
+    });
+
+    it('owned: a thank-you line replaces the buy row; Restore stays', () => {
+      renderSheet({ removeAds: removeAds({ owned: true }) });
+      expect(screen.queryByTestId('settings-remove-ads')).toBeNull();
+      expect(screen.getByTestId('settings-ads-owned')).toBeTruthy();
+      expect(screen.getByLabelText('Restore purchases')).toBeTruthy();
+    });
+  });
 });

@@ -370,6 +370,25 @@ export interface Strings {
     startFresh: string;
     newBadge: string;
   };
+  /** Banner ads + the "Remove ads" purchase (ADR-0009). */
+  ads: {
+    section: string;
+    sectionHint: string;
+    removeAds: string;
+    /** Shown in place of the price while StoreKit hasn't answered. */
+    priceLoading: string;
+    owned: string;
+    restore: string;
+    bannerLabel: string;
+    purchasedTitle: string;
+    purchasedMessage: string;
+    restoredTitle: string;
+    restoredMessage: string;
+    notFoundTitle: string;
+    notFoundMessage: string;
+    unavailableTitle: string;
+    unavailableMessage: string;
+  };
 }
 
 export const en: Strings = {
@@ -724,6 +743,23 @@ export const en: Strings = {
     startFresh: 'Start fresh',
     newBadge: 'NEW',
   },
+  ads: {
+    section: 'Ads',
+    sectionHint: 'One small banner above the tab bar. Remove it for good with a one-time purchase.',
+    removeAds: 'Remove ads',
+    priceLoading: '…',
+    owned: 'Ads removed. Thank you!',
+    restore: 'Restore purchases',
+    bannerLabel: 'Advertisement',
+    purchasedTitle: 'Ads removed',
+    purchasedMessage: 'Thank you for supporting Suito.',
+    restoredTitle: 'Purchase restored',
+    restoredMessage: 'Ads are off on this device.',
+    notFoundTitle: 'Nothing to restore',
+    notFoundMessage: 'No Remove ads purchase was found for this Apple Account.',
+    unavailableTitle: 'App Store unavailable',
+    unavailableMessage: 'Could not reach the App Store. Please try again later.',
+  },
 };
 
 export const ja: Strings = {
@@ -1066,5 +1102,22 @@ export const ja: Strings = {
     chooseFile: 'ファイルを選ぶ',
     startFresh: 'ゼロから始める',
     newBadge: 'NEW',
+  },
+  ads: {
+    section: '広告',
+    sectionHint: 'タブバーの上に小さなバナーがひとつ。一度の購入でずっと非表示にできます。',
+    removeAds: '広告を削除',
+    priceLoading: '…',
+    owned: '広告は削除済みです。ありがとうございます！',
+    restore: '購入を復元',
+    bannerLabel: '広告',
+    purchasedTitle: '広告を削除しました',
+    purchasedMessage: 'Suitoを応援していただきありがとうございます。',
+    restoredTitle: '購入を復元しました',
+    restoredMessage: 'このデバイスでは広告が表示されません。',
+    notFoundTitle: '復元できる購入がありません',
+    notFoundMessage: 'このApple Accountで「広告を削除」の購入が見つかりませんでした。',
+    unavailableTitle: 'App Storeに接続できません',
+    unavailableMessage: 'App Storeに接続できませんでした。しばらくしてからもう一度お試しください。',
   },
 };

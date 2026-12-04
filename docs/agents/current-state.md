@@ -52,6 +52,11 @@ _Last updated: 2026-12-04 (1.2.0 build 76 on TestFlight)_
 
 ## Recent decisions
 
+- **Banner ads + Remove ads (ADR-0009, 2026-12-04, for 1.2.0):** one 320×50
+  banner above the tab bar (+ orb strip) on both tabs, hidden under sheets and
+  until first-launch moments are done; NPA only, no ATT; ¥300 non-consumable
+  `com.taigamura.kaji.removeads` + Restore in Settings. Real AdMob
+  ids in release (`platform/adConfig.ts`); Google's test banner unit in __DEV__.
 - **Pop motion (ADR-0007, amends 0003, 2026-12-04):** sink press, tear-in,
   number roll, launch draw, milestone confetti; reduced motion still cuts.
 - **Widgets via App Group (ADR-0008, amends 0006):** WidgetKit extension;
@@ -99,6 +104,10 @@ _Last updated: 2026-12-04 (1.2.0 build 76 on TestFlight)_
 
 ## Open items
 
+- app-ads.txt: set ASC marketing URL to https://taigamura.github.io/simple-bookkeeping/
+  so AdMob can verify; file already live at taigamura.github.io/app-ads.txt.
+  Also update App Privacy (ads data) before 1.2.0 ships (ADR-0009). Device-check banner placement over the native bar +
+  orb strip and the Remove ads StoreKit flow (sandbox) on TestFlight.
 - **1.2.0 device checklist (TestFlight):** sink shadows (boxShadow, new arch),
   tear clip, number roll + float in week 1, confetti perf, back-to-today after
   5 min, recap PNG capture (Skia offscreen) + share, all widget families +

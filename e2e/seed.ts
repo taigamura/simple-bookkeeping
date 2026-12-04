@@ -9,6 +9,8 @@
  * the first-entry milestone) are already marked seen, so the older specs that
  * cold-load an empty ledger and save entries keep testing what they always
  * tested. Specs about those moments opt out with `test.use({ storageState: FRESH })`.
+ * It also owns "Remove ads", so the banner (ADR-0009) only shows in the specs
+ * that ask for it (`withAds`).
  */
 import type { Page } from '@playwright/test';
 
@@ -19,12 +21,20 @@ export const DEFAULT_CATS = {
   incCats: ['Salary', 'Bonus', 'Gift', 'Other'],
 };
 
+/** Seeded ledgers own "Remove ads" unless the state says otherwise (ADR-0009). */
 export function envelope(state: Record<string, unknown>) {
-  return { version: 1, state: { theme: 'system', entries: [], ...DEFAULT_CATS, ...state } };
+  return {
+    version: 1,
+    state: { theme: 'system', entries: [], ...DEFAULT_CATS, adsRemoved: true, ...state },
+  };
 }
 
 export const QUIET_FIRST_RUN_BLOB = JSON.stringify(
-  envelope({ moments: { switchSheetSeen: true, seen: ['first-entry'], lastOpenMonth: null } }),
+  envelope({
+    moments: { switchSheetSeen: true, seen: ['first-entry'], lastOpenMonth: null },
+    // Ads removed (envelope's default): specs that aren't about the banner
+    // (ADR-0009) keep the geometry they were written against.
+  }),
 );
 
 export function quietFirstRun(origin: string) {
@@ -32,6 +42,17 @@ export function quietFirstRun(origin: string) {
     cookies: [],
     origins: [{ origin, localStorage: [{ name: STATE_KEY, value: QUIET_FIRST_RUN_BLOB }] }],
   };
+}
+
+/** Quiet first run, but with ads (Remove ads not owned): e2e/ads.spec.ts. */
+export function withAds(origin: string) {
+  const blob = JSON.stringify(
+    envelope({
+      moments: { switchSheetSeen: true, seen: ['first-entry'], lastOpenMonth: null },
+      adsRemoved: false,
+    }),
+  );
+  return { cookies: [], origins: [{ origin, localStorage: [{ name: STATE_KEY, value: blob }] }] };
 }
 
 /** A genuinely new install: nothing in storage. */

@@ -62,7 +62,10 @@ import { useOnDeviceAi } from '../ai/AiProvider';
 import type { ParsedEntry } from '../ai/contract';
 import { useAiFeatures } from '../ai/useAiFeatures';
 import { detectLanguage, strings } from '../i18n';
+import { AD_START_DELAY_MS, BANNER_HEIGHT } from '../platform/adConfig';
+import { adsAvailable, initAds } from '../platform/ads';
 import { entrySaved } from '../platform/haptics';
+import { useRemoveAds } from '../platform/useRemoveAds';
 import { noteEntrySaved } from '../platform/reviewPrompt';
 import { shareTextFile } from '../platform/shareFile';
 import { useForegroundAfter, useToday } from '../platform/useToday';
@@ -79,6 +82,7 @@ import { easings, metrics, useMotion, useTheme, withAppDelay, withAppTiming } fr
 import type { TodayGlide } from '../ui/CalendarGrid';
 import { MilestoneCard } from '../ui/MilestoneCard';
 import { AppShell } from './AppShell';
+import { BannerAdSlot } from './BannerAdSlot';
 import { BottomSheet, SHEET_ANIMATION_DURATION } from './BottomSheet';
 import { ACCESSORY_RESERVE, NATIVE_ACCESSORY_CLEARANCE, OrbAccessory } from './OrbAccessory';
 import { NativeTabHost } from './NativeTabHost';
@@ -620,6 +624,33 @@ function Shell({
     }
   }, [persistenceNotice]);
 
+  // ── Banner ad + Remove ads (ADR-0009) ──────────────────────────────────────
+  // One banner, docked above the tab bar (and its orb strip), on both tabs.
+  // `adsReserved`: the band is held for the banner from launch so arming it
+  // doesn't shove the content up; a no-fill collapses it for the session.
+  // `adsArmed`: the quiet-launch gate. Nothing loads (SDK init included) until
+  // the app has sat `AD_START_DELAY_MS` with no sheet open, so the first
+  // launch's switch sheet and the launch logo come up clean.
+  const [bannerFailed, setBannerFailed] = useState(false);
+  const [adsArmed, setAdsArmed] = useState(false);
+  const adsReserved = !state.adsRemoved && adsAvailable() && !bannerFailed;
+  useEffect(() => {
+    if (adsArmed || !adsReserved || sheet !== null) return;
+    const timer = setTimeout(() => {
+      setAdsArmed(true);
+      void initAds();
+    }, AD_START_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [adsArmed, adsReserved, sheet]);
+  const removeAds = useRemoveAds({
+    owned: state.adsRemoved,
+    setOwned: (adsRemoved) => update({ adsRemoved }),
+    settingsOpen: sheet === 'settings',
+    notify,
+  });
+  // iOS: the system bar's height, reported by the native tab host's scenes.
+  const [nativeBarHeight, setNativeBarHeight] = useState(0);
+
   // Single-sheet-host handlers (#60): the unified sheet host replaces the
   // three separate modals. Sheet state is authoritative; dismissal while a sheet
   // is still requested gets reconciled by re-presenting.
@@ -774,7 +805,10 @@ function Shell({
         strings.settings.restoreData,
         strings.settings.restoreConfirmMessage,
         () => {
-          update(restored);
+          // The Remove ads entitlement belongs to the Apple Account, not the
+          // file: a backup can neither grant it nor take it away.
+          const { adsRemoved: _fromFile, ...ledger } = restored;
+          update(ledger);
           void clearSnapshots?.();
           setCursor({ y: todayDate.y, m: todayDate.m });
           setSelectedDay(todayDate.day);
@@ -1193,24 +1227,69 @@ function Shell({
   // (the layers are absoluteFill and run underneath the floating bar, so the
   // TabSwitcher padding doesn't reach them), and the body gives up its band.
   const cardBarInset = metrics.tabBarHeight + insets.bottom;
+  // Where the banner's bottom edge sits, measured up from the screen bottom.
+  // iOS: above the system bar + accessory strip (+ a gap). Web/Android: above
+  // the custom bar's orb card (its reserve already ends in a gap), or the bar.
+  const bannerBottom = NATIVE_TABS
+    ? nativeBarHeight + (orbOn ? NATIVE_ACCESSORY_CLEARANCE : 0) + BANNER_GAP
+    : cardBarInset + (orbOn ? ACCESSORY_RESERVE : BANNER_GAP);
+  // The body clears the banner too: its 50pt plus a gap above it. (iOS scenes
+  // already pad the bar, so they add only what sits above it.)
+  const bannerBand = adsReserved ? BANNER_HEIGHT + BANNER_GAP : 0;
   const renderBody = (which: Tab) => {
-    if (!orbOn) return renderTab(which);
+    if (!orbOn && bannerBand === 0) return renderTab(which);
     if (NATIVE_TABS) {
       return (
-        <View style={[styles.flex, { paddingBottom: NATIVE_ACCESSORY_CLEARANCE }]}>
+        <View
+          style={[
+            styles.flex,
+            {
+              paddingBottom: bannerBand
+                ? bannerBottom - nativeBarHeight + bannerBand
+                : NATIVE_ACCESSORY_CLEARANCE,
+            },
+          ]}
+        >
           {renderTab(which)}
         </View>
       );
     }
     return (
       <View style={styles.flex}>
-        <View style={[styles.flex, { marginBottom: ACCESSORY_RESERVE + cardBarInset }]}>
+        <View
+          style={[
+            styles.flex,
+            {
+              marginBottom: bannerBand
+                ? bannerBottom + bannerBand
+                : ACCESSORY_RESERVE + cardBarInset,
+            },
+          ]}
+        >
           {renderTab(which)}
         </View>
-        <OrbAccessory variant="card" barInset={cardBarInset} {...orbProps(which)} />
+        {orbOn && <OrbAccessory variant="card" barInset={cardBarInset} {...orbProps(which)} />}
       </View>
     );
   };
+
+  // The one banner, fixed above the bar on both tabs (outside the tab layers,
+  // so it doesn't ride the tab swap). It stays mounted once armed, so the ad
+  // isn't re-requested per sheet, but is display:none while any sheet is up:
+  // sheets cover it, and it can never draw over one.
+  const bannerDock =
+    adsReserved && adsArmed ? (
+      <View
+        testID="ad-dock"
+        pointerEvents="box-none"
+        style={[
+          styles.adDock,
+          { bottom: bannerBottom, display: sheet === null ? 'flex' : 'none' },
+        ]}
+      >
+        <BannerAdSlot onFailed={() => setBannerFailed(true)} />
+      </View>
+    ) : null;
 
   return (
     <View style={styles.flex}>
@@ -1228,6 +1307,7 @@ function Shell({
             onSelect={selectTab}
             onAdd={openEntry}
             render={renderBody}
+            onBarHeight={setNativeBarHeight}
             renderAccessory={
               orbOn
                 ? ({ placement }) => (
@@ -1236,6 +1316,7 @@ function Shell({
                 : undefined
             }
           />
+          {bannerDock}
         </View>
       ) : (
         <>
@@ -1244,6 +1325,7 @@ function Shell({
             style={[styles.body, { paddingBottom: metrics.tabBarHeight + insets.bottom }]}
             render={renderBody}
           />
+          {bannerDock}
           <TabBar tab={tab} onSelect={selectTab} onAdd={openEntry} />
         </>
       )}
@@ -1317,6 +1399,7 @@ function Shell({
             onChangeAiNudges={(nudgesEnabled) => updateAi((ai) => ({ ...ai, nudgesEnabled }))}
             spotlightEnabled={state.ai.spotlightEnabled}
             onChangeSpotlight={(spotlightEnabled) => updateAi((ai) => ({ ...ai, spotlightEnabled }))}
+            removeAds={removeAds}
             ScrollContainer={BottomSheetScrollView}
             />
           }
@@ -1427,8 +1510,12 @@ function SheetBody({
   );
 }
 
+/** Gap between the banner and the bar/strip below it and the content above. */
+const BANNER_GAP = 8;
+
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  adDock: { position: 'absolute', left: 0, right: 0, height: BANNER_HEIGHT, alignItems: 'center' },
   // BottomSheetView has an explicit pixel height. A percentage gives gorhom a
   // concrete native measurement on its first iOS layout pass; flex:1 can be
   // measured as zero while the modal portal is still being presented.
