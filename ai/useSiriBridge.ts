@@ -3,21 +3,26 @@
  *
  * - On `ready` and on every return to the foreground: read the Siri inbox,
  *   merge it into the ledger, then clear what merged.
- * - After any state change (debounced 500 ms): write the Siri snapshot.
+ * - After any state change (debounced 500 ms): write the Siri snapshot and the
+ *   widget snapshot (ADR-0008), then reload the widget timelines. The widget
+ *   snapshot is rewritten on every return to the foreground too.
  * - When the concrete entries or the 「Siriと検索」 switch change: update
  *   Spotlight.
  *
- * Everything is skipped unless `availability().system === 'available'`, and
- * every failure is swallowed: this is best-effort and must never break the app.
+ * Siri and Spotlight are skipped unless `availability().system === 'available'`
+ * (widgets are not gated: they only need the native module), and every failure
+ * is swallowed: this is best-effort and must never break the app.
  */
 import { useEffect, useRef } from 'react';
 import { AppState as RNAppState } from 'react-native';
 
 import type { Transaction } from '../domain';
 import type { AppState } from '../store/schema';
+import { widgetBridge, type WidgetBridge } from '../modules/suito-ai';
 import type { Locale, SuitoAi, YMD } from './contract';
 import { mergeInbox } from './inbox';
 import { buildSiriSnapshot, toSnapshotEntry } from './snapshot';
+import { buildWidgetSnapshot } from './widgetSnapshot';
 
 export interface SiriBridgeInput {
   ai: SuitoAi;
@@ -26,6 +31,8 @@ export interface SiriBridgeInput {
   update: (patch: Partial<AppState>) => void;
   locale: Locale;
   today: YMD;
+  /** Widget snapshot writer; defaults to the native module (a no-op off iOS). */
+  widgets?: WidgetBridge;
 }
 
 export const SNAPSHOT_DEBOUNCE_MS = 500;
@@ -37,9 +44,26 @@ function withFallbackCategory(t: Transaction, state: AppState): Transaction {
   return { ...t, category: cats[0] ?? '' };
 }
 
-export function useSiriBridge({ ai, state, ready, update, locale, today }: SiriBridgeInput): void {
-  const latest = useRef({ ai, state, update });
-  latest.current = { ai, state, update };
+export function useSiriBridge({
+  ai,
+  state,
+  ready,
+  update,
+  locale,
+  today,
+  widgets = widgetBridge,
+}: SiriBridgeInput): void {
+  const latest = useRef({ ai, state, update, locale, today, widgets });
+  latest.current = { ai, state, update, locale, today, widgets };
+
+  const publishWidgets = async () => {
+    const { state: s, today: t, locale: l, widgets: w } = latest.current;
+    try {
+      await w.publish(buildWidgetSnapshot(s, t, l, new Date()));
+    } catch {
+      // best-effort
+    }
+  };
 
   // One availability check per `ai`; a throwing check counts as unavailable.
   const systemCheck = useRef<{ ai: SuitoAi; ok: Promise<boolean> } | null>(null);
@@ -56,7 +80,8 @@ export function useSiriBridge({ ai, state, ready, update, locale, today }: SiriB
     return systemCheck.current.ok;
   };
 
-  // Inbox: merge on ready and on every foreground.
+  // Inbox: merge on ready and on every foreground. The foreground also rewrites the widget
+  // snapshot (the day may have rolled over while the app was away).
   const syncing = useRef(false);
   useEffect(() => {
     if (!ready) return;
@@ -86,16 +111,19 @@ export function useSiriBridge({ ai, state, ready, update, locale, today }: SiriB
     };
     void sync();
     const sub = RNAppState.addEventListener('change', (status) => {
-      if (status === 'active') void sync();
+      if (status !== 'active') return;
+      void sync();
+      void publishWidgets();
     });
     return () => sub.remove();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, ai]);
 
-  // Snapshot: debounced after every state change.
+  // Snapshots: debounced after every state change.
   useEffect(() => {
     if (!ready) return;
     const timer = setTimeout(() => {
+      void publishWidgets();
       void (async () => {
         try {
           if (!(await systemOk())) return;

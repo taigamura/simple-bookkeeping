@@ -5,6 +5,7 @@ import type { Transaction } from '../domain';
 import { DEFAULT_STATE, type AppState } from '../store/schema';
 import { UNAVAILABLE_AI, type InboxEntry, type SiriSnapshot, type SuitoAi } from './contract';
 import { useSiriBridge } from './useSiriBridge';
+import type { WidgetSnapshot } from './widgetSnapshot';
 
 const TODAY = { y: 2026, m: 9, day: 15 };
 
@@ -62,7 +63,26 @@ function fakeAi(system: 'available' | 'unsupported', inbox: InboxEntry[] = []) {
 }
 
 /** A tiny store: the hook gets `update`, and re-renders with the new state. */
-function setup(ai: SuitoAi, initial: Partial<AppState> = {}, ready = true) {
+function fakeWidgets(fail = false) {
+  const published: WidgetSnapshot[] = [];
+  return {
+    published,
+    widgets: {
+      publish: async (s: WidgetSnapshot) => {
+        if (fail) throw new Error('io');
+        published.push(s);
+      },
+      consumeQuickAdd: async () => false,
+    },
+  };
+}
+
+function setup(
+  ai: SuitoAi,
+  initial: Partial<AppState> = {},
+  ready = true,
+  widgets = fakeWidgets().widgets,
+) {
   let state: AppState = { ...DEFAULT_STATE, entries: [existing], ...initial };
   const updates: Partial<AppState>[] = [];
   const update = (patch: Partial<AppState>) => {
@@ -72,7 +92,7 @@ function setup(ai: SuitoAi, initial: Partial<AppState> = {}, ready = true) {
   };
   const view = renderHook(
     (props: { state: AppState; ready: boolean }) =>
-      useSiriBridge({ ai, state: props.state, ready: props.ready, update, locale: 'ja', today: TODAY }),
+      useSiriBridge({ ai, state: props.state, ready: props.ready, update, locale: 'ja', today: TODAY, widgets }),
     { initialProps: { state, ready } },
   );
   return {
@@ -251,5 +271,65 @@ describe('useSiriBridge', () => {
     await flush();
     act(() => jest.advanceTimersByTime(1000));
     await flush();
+  });
+
+  describe('widgets', () => {
+    it('publishes a debounced widget snapshot after state changes', async () => {
+      const { ai } = fakeAi('available');
+      const w = fakeWidgets();
+      const { setState } = setup(ai, {}, true, w.widgets);
+      await flush();
+      expect(w.published).toHaveLength(0);
+      act(() => jest.advanceTimersByTime(500));
+      await flush();
+      expect(w.published).toHaveLength(1);
+      expect(w.published[0]).toMatchObject({ date: '2026-10-15', month: '2026-10', monthTotal: 100, locale: 'ja' });
+
+      setState({ entries: [existing, { ...existing, id: 'e2', day: 15, amount: 70 }] });
+      act(() => jest.advanceTimersByTime(500));
+      await flush();
+      expect(w.published).toHaveLength(2);
+      expect(w.published[1]).toMatchObject({ today: 70, monthTotal: 170 });
+    });
+
+    it('publishes even when Siri / Spotlight are unavailable', async () => {
+      const { ai, calls } = fakeAi('unsupported');
+      const w = fakeWidgets();
+      setup(ai, {}, true, w.widgets);
+      act(() => jest.advanceTimersByTime(500));
+      await flush();
+      expect(calls.snapshots).toHaveLength(0);
+      expect(w.published).toHaveLength(1);
+    });
+
+    it('republishes on every return to the foreground', async () => {
+      const { ai } = fakeAi('available');
+      const w = fakeWidgets();
+      setup(ai, {}, true, w.widgets);
+      await flush();
+      act(() => appStateListener?.('background'));
+      await flush();
+      expect(w.published).toHaveLength(0);
+      act(() => appStateListener?.('active'));
+      await flush();
+      expect(w.published).toHaveLength(1);
+    });
+
+    it('waits for ready and swallows native failures', async () => {
+      const { ai } = fakeAi('available');
+      const idle = fakeWidgets();
+      setup(ai, {}, false, idle.widgets);
+      act(() => jest.advanceTimersByTime(1000));
+      await flush();
+      expect(idle.published).toHaveLength(0);
+
+      const broken = fakeWidgets(true);
+      const { updates } = setup(ai, {}, true, broken.widgets);
+      act(() => jest.advanceTimersByTime(1000));
+      await flush();
+      act(() => appStateListener?.('active'));
+      await flush();
+      expect(updates).toHaveLength(0);
+    });
   });
 });
