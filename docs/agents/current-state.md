@@ -5,7 +5,7 @@ Claude session by `.claude/hooks/session-context.sh`. **Update it in the same
 change whenever a release ships, a decision lands, or an open item closes.**
 Keep it under ~60 lines; durable reasoning belongs in `docs/adr/`.
 
-_Last updated: 2026-11-18 (1.1.0 live; event published)_
+_Last updated: 2026-12-04 (1.2.0 built on `feat/1.2.0`, not shipped)_
 
 ## Release
 
@@ -35,11 +35,26 @@ _Last updated: 2026-11-18 (1.1.0 live; event published)_
   `attributes.submitted: true` with the relationship; it returned 500 but the
   link stuck, so verify with GET). Event PUBLISHED; rating prompt (expo-store-review) in build 74.
   Launch post drafts in `docs/marketing/launch-1.1/` (not posted).
+- **1.2.0 built on `feat/1.2.0` (PRD #151, `docs/prd/suito-1.2.md`), not shipped.**
+  Owner picks from the Motion Lab (https://claude.ai/artifact/F9XUpQeFHJnbJEdnnXExNY):
+  K-D keypad chain, T-C back to today after 5 min, C-C "+ New" + AI category
+  suggestion, P-C sink press, S-C ticket-tear rows, V-C number-roll save
+  (SaveWave removed), L-A logo draw-in, M-B milestone confetti, R-C receipt
+  recap share, W-C/G-D widgets + ＋ Expense control, I-E switch sheet.
+  ~113 downloads (owner, 2026-12-04). **Blocker before build:** widget signing
+  needs App Group `group.com.taigamura.kaji` + `com.taigamura.kaji.widgets`
+  profiles: one interactive `eas credentials` login (`docs/agents/widgets-credentials.md`).
 - Ship with `/ship-ios` (config: `.claude/ship.json`). Build and submit both
   need eas-cli >= 25 now (`npx -y eas-cli@25.3.0`); 21.8.0, still the Mac's
   global, fails with a bare "GraphQL request failed".
 
 ## Recent decisions
+
+- **Pop motion (ADR-0007, amends 0003, 2026-12-04):** sink press, tear-in,
+  number roll, launch draw, milestone confetti; reduced motion still cuts.
+- **Widgets via App Group (ADR-0008, amends 0006):** WidgetKit extension;
+  JS writes `widget-snapshot.json`; Siri files moved to the group container
+  with a Documents fallback. Scheme `suito://` added (`suito://new`).
 
 - **Voice entries save without the Entry sheet (ADR-0006 amendment,
   2026-11-06, build 75):** strip shows "Added ¥850 · Food / Tap to edit" for
@@ -81,6 +96,13 @@ _Last updated: 2026-11-18 (1.1.0 live; event published)_
   0003 motion system, 0004 Entry sheet fits its screen.
 
 ## Open items
+
+- **1.2.0 device checklist (TestFlight):** sink shadows (boxShadow, new arch),
+  tear clip, number roll + float in week 1, confetti perf, back-to-today after
+  5 min, recap PNG capture (Skia offscreen) + share, all widget families +
+  StandBy + control deep link, App Group migration from 1.1.0, "EXPENSE"
+  caption tight under large amounts (0.95 line height).
+- JA keywords full (96/100 chars): adding Zaim/乗り換え means dropping one.
 
 - **Device-verify the orb accessory + voice auto-save on build 75 (live, released unchecked):** strip height/
   `inline` placement when the bar minimizes, `NATIVE_ACCESSORY_CLEARANCE` (56,
