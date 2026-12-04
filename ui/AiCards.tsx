@@ -13,6 +13,9 @@
  * Numbers never come from model text: each paragraph is rendered through
  * `renderCited` with the displays frozen when the letter was written, and a
  * paragraph that fails to render is dropped rather than shown raw.
+ *
+ * R-C (1.2.0): the letter card can carry a Share button (`onShare`) that opens
+ * the shareable monthly receipt for the letter's month.
  */
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
@@ -79,12 +82,15 @@ export function LetterCard({
   paragraphs,
   facts,
   onDismiss,
+  onShare,
 }: {
   /** 0-based month the letter is about. */
   m: number;
   paragraphs: string[];
   facts: Record<string, string>;
   onDismiss: () => void;
+  /** R-C: open the shareable receipt for this month. */
+  onShare?: () => void;
 }) {
   const { colors } = useTheme();
   const entering = useFadeIn();
@@ -105,6 +111,21 @@ export function LetterCard({
         <Txt variant="microLabel" tone="positive" style={styles.flex}>
           {title}
         </Txt>
+        {onShare && (
+          <PressScale
+            scale="control"
+            onPress={onShare}
+            accessibilityRole="button"
+            accessibilityLabel={strings.recap.shareA11y}
+            hitSlop={8}
+            style={({ pressed }) => [
+              styles.close,
+              { backgroundColor: colors.card2, opacity: pressed ? 0.7 : 1 },
+            ]}
+          >
+            <Feather name="share" size={13} color={colors.positive} />
+          </PressScale>
+        )}
         <CloseButton label={strings.ai.letterDismiss} onPress={onDismiss} />
       </View>
       {rendered.map((p, i) => (

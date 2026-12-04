@@ -33,7 +33,7 @@ import { useAi } from '../ai/AiProvider';
 import type { AskTurn, Locale } from '../ai/contract';
 import { strings } from '../i18n';
 import { IconButton } from '../nav/IconButton';
-import { glowFor, metrics, mono, useTheme, Txt } from '../theme';
+import { metrics, mono, useTheme, Txt } from '../theme';
 import { PressScale } from '../ui';
 
 interface ScrollContainerProps {
@@ -172,11 +172,11 @@ export function AskSheet({
         </ScrollContainer>
         <View style={styles.footer}>
           <PressScale
-            scale="surface"
+            sink="primary"
             onPress={share}
             accessibilityRole="button"
             accessibilityLabel={strings.ai.handoffShare}
-            style={[styles.cta, { backgroundColor: colors.positive }, glowFor(colors.positive)]}
+            style={[styles.cta, { backgroundColor: colors.positive }]}
           >
             <Txt variant="listItem" tone="onPositive">
               {strings.ai.handoffShare}
@@ -292,7 +292,7 @@ export function AskSheet({
               {strings.ai.askStrongerHint}
             </Txt>
             <PressScale
-              scale="surface"
+              sink="primary"
               onPress={openHandoff}
               accessibilityRole="button"
               accessibilityLabel={strings.ai.askHandoff}

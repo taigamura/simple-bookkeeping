@@ -60,3 +60,24 @@ export function promoteCategory(list: string[], category: string): string[] {
   if (index <= 0) return list;
   return [list[index], ...list.slice(0, index), ...list.slice(index + 1)];
 }
+
+/**
+ * `resolveCategory(list, typed)` — what a typed "+ New" name means (C-C): an
+ * existing category (case-insensitive) is reused as spelled in the list, a new
+ * one is appended. `name` is null for blank input (the field reverts).
+ */
+export function resolveCategory(
+  list: string[],
+  typed: string,
+): { list: string[]; name: string | null } {
+  const trimmed = typed.trim();
+  if (!trimmed) return { list, name: null };
+  const existing = list.find((c) => c.toLowerCase() === trimmed.toLowerCase());
+  if (existing) return { list, name: existing };
+  return { list: addCategory(list, trimmed), name: trimmed };
+}
+
+/** Display order with `name` first (the AI-suggested chip). Same list if absent/first. */
+export function bringToFront(list: string[], name: string): string[] {
+  return promoteCategory(list, name);
+}

@@ -81,7 +81,8 @@ import type {
 } from 'react-native-reanimated';
 
 /**
- * Timing durations (ms). Only `wave` exceeds 400 — see rule 2 above.
+ * Timing durations (ms). Only `wave` exceeds 400 — see rule 2 above — plus
+ * ADR-0007's sanctioned exceptions (`roll`, `float`, the launch draw).
  */
 export const durations = {
   /** Press-in / press-out. Below the ~100ms threshold where touch feels lagged. */
@@ -96,6 +97,12 @@ export const durations = {
   slow: 380,
   /** The save wave, and only the save wave. */
   wave: 620,
+  /** Ticket-tear row reveal, left to right (ADR-0007 S-C). */
+  tear: 380,
+  /** The day cell's save-moment number roll (ADR-0007 V-C, sanctioned > 400). */
+  roll: 600,
+  /** The "+¥X" float above a just-saved day: rise 40pt and fade. */
+  float: 1000,
 } as const;
 
 /**
@@ -139,6 +146,18 @@ export const springs = {
    * that reads as the glass having momentum.
    */
   slide: { damping: 16, stiffness: 190, mass: 0.9 },
+  /**
+   * Sink press (ADR-0007 P-C): a key or primary button dropping into its hard
+   * offset shadow. Stiff and critically damped on the way in, so it lands
+   * under the finger...
+   */
+  sinkIn: { damping: 18, stiffness: 520, mass: 1 },
+  /** ...and deliberately underdamped on the way out: release has visible rebound. */
+  sinkOut: { damping: 9, stiffness: 260, mass: 1 },
+  /** The day cell's save bump (V-C): scale 1.12 → 1 with a wobble. */
+  bump: { damping: 9, stiffness: 260, mass: 1 },
+  /** The launch mark's dot popping in (L-A). */
+  dotPop: { damping: 10, stiffness: 260, mass: 0.7 },
 } as const;
 
 /**
@@ -169,6 +188,8 @@ export const easings = {
   exit: Easing.bezier(0.4, 0, 1, 1),
   /** Symmetric ease-in-out, for a value that moves and comes back. */
   inOut: Easing.bezier(0.65, 0, 0.35, 1),
+  /** The ticket-tear reveal and the launch bars drawing in (ADR-0007). */
+  tear: Easing.bezier(0.2, 0.8, 0.2, 1),
 } as const;
 
 /**
@@ -196,6 +217,25 @@ export const stagger = {
 /** `stagger.step` applied to an index, saturating at `stagger.max` items. */
 export const staggerDelay = (index: number): number =>
   Math.min(index, stagger.max) * stagger.step;
+
+/**
+ * Hard offset-shadow depth (pt) for the `sink` press variant (ADR-0007 P-C):
+ * keypad keys rest 4pt above their shadow, primary buttons 5pt.
+ */
+export const sinkDepth = {
+  key: 4,
+  primary: 5,
+} as const;
+
+/** Ticket-tear stagger (ADR-0007 S-C): 45ms per row, capped at 6 rows. */
+export const staggerTear = {
+  step: 45,
+  max: 6,
+} as const;
+
+/** `staggerTear.step` applied to an index, saturating at `staggerTear.max`. */
+export const tearDelay = (index: number): number =>
+  Math.min(Math.max(0, index), staggerTear.max) * staggerTear.step;
 
 /** What the user chose for motion. `system` follows the OS reduce-motion flag. */
 export type MotionPreference = 'system' | 'full' | 'reduced';

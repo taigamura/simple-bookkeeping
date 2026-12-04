@@ -70,8 +70,14 @@
  * `theme/motion.ts`'s `withAppTiming`/`withAppSpring` for the same bug in
  * every non-layout animation in this app, and why `.reduceMotion(Never)` is
  * the fix, not a redundant safety net.
+ *
+ * ## Share (R-C, 1.2.0)
+ *
+ * Monthly only: a Share button in the header (and on the monthly letter) opens
+ * `RecapSheet` for that month. The sheet is a self-hosted `Modal`, so opening
+ * it needs no new sheet kind in `nav/Root.tsx`.
  */
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, {
   FadeInDown,
@@ -114,6 +120,9 @@ import { IconButton, ThemeToggleButton } from '../nav/IconButton';
 import { useOnDeviceAi } from '../ai/AiProvider';
 import type { AiState } from '../ai/state';
 import { AskPill, LetterCard, LetterReopenRow, NudgeRow } from '../ui/AiCards';
+import { RecapSheet } from '../ui/RecapSheet';
+import { buildRecap } from '../domain/recap';
+import { useToday } from '../platform/useToday';
 
 /** How far the period subtitle travels on a period swap, in either direction. */
 const TITLE_TRAVEL = 12;
@@ -179,6 +188,18 @@ export function SummaryScreen({
   const budgetActive = !annual && isBudgetActive(budgetMode, budgets, totalBudget);
   const remaining = getRemainingBudget(budgetMode, budgets, totalBudget, period);
 
+  // R-C: the month the shareable receipt is open for (null = closed). Opened
+  // from the header Share button (cursor month) or the letter (its month).
+  const [recapMonth, setRecapMonth] = useState<YM | null>(null);
+  const now = useToday();
+  const recap = useMemo(
+    () =>
+      recapMonth
+        ? buildRecap(entries, recapMonth, { y: now.getFullYear(), m: now.getMonth(), day: now.getDate() })
+        : null,
+    [entries, recapMonth, now],
+  );
+
   // Subtitle direction cue: which way the period moved. Compared on the
   // absolute month index (y*12+m) so the December -> January turn still reads
   // as forward rather than as a jump backwards.
@@ -229,6 +250,13 @@ export function SummaryScreen({
           </Animated.View>
         </View>
         <View style={styles.headerActions}>
+          {!annual && (
+            <IconButton
+              name="share"
+              accessibilityLabel={strings.recap.shareA11y}
+              onPress={() => setRecapMonth(cursor)}
+            />
+          )}
           <ThemeToggleButton />
           <IconButton name="settings" accessibilityLabel={strings.nav.settings} onPress={onSettings} />
         </View>
@@ -309,7 +337,7 @@ export function SummaryScreen({
           )}
         </View>
 
-        {aiOn && !annual && <SummaryAi ai={aiOn} cursor={cursor} />}
+        {aiOn && !annual && <SummaryAi ai={aiOn} cursor={cursor} onShare={setRecapMonth} />}
 
         <Txt variant="microLabel" tone="dim" style={styles.sectionLabel}>
           {strings.summary.spendingByCategory}
@@ -338,6 +366,8 @@ export function SummaryScreen({
           )}
         />
       </ScrollView>
+
+      <RecapSheet recap={recap} symbol={symbol} onClose={() => setRecapMonth(null)} />
     </View>
   );
 }
@@ -413,7 +443,16 @@ function CategoryList({
  * that month's own letter, which collapses to a reopen row once dismissed.
  * The 「ふりかえりと気づき」 switch hides both.
  */
-function SummaryAi({ ai, cursor }: { ai: SummaryAiProps; cursor: YM }) {
+function SummaryAi({
+  ai,
+  cursor,
+  onShare,
+}: {
+  ai: SummaryAiProps;
+  cursor: YM;
+  /** Open the receipt for the letter's month (R-C). */
+  onShare: (ym: YM) => void;
+}) {
   if (!ai.state.nudgesEnabled) return null;
   const isCurrent = cursor.y === ai.today.y && cursor.m === ai.today.m;
   const about = isCurrent ? shiftPeriod(cursor, -1, 'monthly') : cursor;
@@ -428,6 +467,7 @@ function SummaryAi({ ai, cursor }: { ai: SummaryAiProps; cursor: YM }) {
           paragraphs={letter.paragraphs}
           facts={letter.facts}
           onDismiss={() => ai.onSetLetterDismissed(key, true)}
+          onShare={() => onShare(about)}
         />
       )}
       {letter && letter.dismissed && !isCurrent && (

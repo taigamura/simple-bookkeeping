@@ -18,7 +18,8 @@ export type SheetId =
   | 'settings-sheet'
   | 'budgets-sheet'
   | 'repeats-sheet'
-  | 'ask-sheet';
+  | 'ask-sheet'
+  | 'switch-sheet';
 
 /**
  * A fresh cold page load: navigate, then wait for the app to pass its

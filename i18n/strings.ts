@@ -119,6 +119,14 @@ export interface Strings {
     deleteRecurringMessage: string;
     deleteOnlyThis: string;
     deleteThisAndFuture: string;
+    /** C-C: the dashed chip that turns into an inline field. */
+    newCategoryChip: string;
+    /** C-C: a11y label for that chip and its field. */
+    newCategoryLabel: string;
+    /** C-C: marker above the chips when the note picked the category. */
+    suggestedFromNote: string;
+    /** K-D: a11y label for the `= ¥total` preview line. */
+    amountPreview: string;
   };
   settings: {
     appearance: string;
@@ -319,6 +327,49 @@ export interface Strings {
       repeatDismiss: string;
     };
   };
+  /** R-C (1.2.0): the shareable monthly receipt. Receipt copy is uppercase
+   *  mono; category names print as the user wrote them (uppercased in EN). */
+  recap: {
+    share: string;
+    shareA11y: string;
+    sheetTitle: string;
+    header: string;
+    monthTitle: (y: number, m: number) => string;
+    other: string;
+    total: string;
+    daysLogged: string;
+    vibe: string;
+    vibeEra: (category: string) => string;
+    vibeBalanced: string;
+    vibeQuiet: string;
+    empty: string;
+    thanks: string;
+    scan: string;
+    showAmounts: string;
+    privateHint: string;
+    shareImage: string;
+    saveImage: string;
+    receiptA11y: (month: string) => string;
+  };
+  /** 1.2.0 moments: milestones (M-B), the switch sheet (I-E), NEW badges. */
+  moments: {
+    milestoneA11y: string;
+    dismissHint: string;
+    firstEntryTitle: string;
+    firstEntryBody: string;
+    streakTitle: (days: number) => string;
+    streakBody: string;
+    underBudgetTitle: (m: number, amount: string) => string;
+    underBudgetBody: string;
+    switchTitle: string;
+    switchSubtitle: string;
+    switchStep1: string;
+    switchStep2: string;
+    switchStep3: string;
+    chooseFile: string;
+    startFresh: string;
+    newBadge: string;
+  };
 }
 
 export const en: Strings = {
@@ -408,6 +459,10 @@ export const en: Strings = {
     deleteRecurringMessage: 'Choose whether to delete only this occurrence or this and all future repeats.',
     deleteOnlyThis: 'Delete only this',
     deleteThisAndFuture: 'Delete this and future',
+    newCategoryChip: '+ New',
+    newCategoryLabel: 'New category',
+    suggestedFromNote: '✦ Suggested from your note',
+    amountPreview: 'Total',
   },
   settings: {
     appearance: 'Appearance',
@@ -629,6 +684,46 @@ export const en: Strings = {
       repeatDismiss: 'Hide suggestion',
     },
   },
+  recap: {
+    share: 'Share',
+    shareA11y: 'Share monthly receipt',
+    sheetTitle: 'Monthly receipt',
+    header: 'SUITO · MONTHLY RECEIPT',
+    monthTitle: (y, m) => `${MONTHS_EN[m].toUpperCase()} ${y}`,
+    other: 'OTHER',
+    total: 'TOTAL SPENT',
+    daysLogged: 'DAYS LOGGED',
+    vibe: 'VIBE',
+    vibeEra: (category) => `${category.toUpperCase()} ERA`,
+    vibeBalanced: 'BALANCED',
+    vibeQuiet: 'QUIET MONTH',
+    empty: 'NO SPENDING',
+    thanks: 'THANK YOU · SUITO',
+    scan: 'SCAN FOR THE APP',
+    showAmounts: 'Show amounts',
+    privateHint: 'Only percentages are shown until you turn this on.',
+    shareImage: 'Share image',
+    saveImage: 'Save image',
+    receiptA11y: (month) => `Monthly receipt for ${month}`,
+  },
+  moments: {
+    milestoneA11y: 'Milestone',
+    dismissHint: 'Tap to close',
+    firstEntryTitle: 'First entry logged',
+    firstEntryBody: 'That is the hardest one. Suito takes it from here.',
+    streakTitle: (days) => `${days}-day streak`,
+    streakBody: 'Something logged every day this week.',
+    underBudgetTitle: (m, amount) => `${MONTHS_EN[m]} · ${amount} under budget`,
+    underBudgetBody: 'Last month closed under budget. Nicely done.',
+    switchTitle: 'Switch in 30 seconds',
+    switchSubtitle: 'Bring your history from Zaim, MoneyForward ME or おカネレコ.',
+    switchStep1: 'In your old app, export your data as CSV.',
+    switchStep2: 'Tap Choose file and pick that CSV.',
+    switchStep3: 'Check the preview, then Import.',
+    chooseFile: 'Choose file',
+    startFresh: 'Start fresh',
+    newBadge: 'NEW',
+  },
 };
 
 export const ja: Strings = {
@@ -718,6 +813,10 @@ export const ja: Strings = {
     deleteRecurringMessage: 'この回だけ、またはこの回以降のすべてを削除できます。',
     deleteOnlyThis: 'この回だけ削除',
     deleteThisAndFuture: 'この回以降を削除',
+    newCategoryChip: '＋ 新規',
+    newCategoryLabel: '新しいカテゴリ',
+    suggestedFromNote: '✦ メモから提案',
+    amountPreview: '合計',
   },
   settings: {
     appearance: '外観',
@@ -927,5 +1026,45 @@ export const ja: Strings = {
       repeatAcceptA11y: '毎月のくり返しにする',
       repeatDismiss: '提案を閉じる',
     },
+  },
+  recap: {
+    share: '共有',
+    shareA11y: '月のレシートを共有',
+    sheetTitle: '月のレシート',
+    header: 'SUITO · MONTHLY RECEIPT',
+    monthTitle: (y, m) => `${y}年${m + 1}月`,
+    other: 'その他',
+    total: '支出合計',
+    daysLogged: '記録した日',
+    vibe: '今月の気分',
+    vibeEra: (category) => `${category}の月`,
+    vibeBalanced: 'バランスの月',
+    vibeQuiet: '静かな月',
+    empty: '支出なし',
+    thanks: 'THANK YOU · SUITO',
+    scan: 'アプリはこちら',
+    showAmounts: '金額を表示',
+    privateHint: 'オンにするまで割合だけを表示します。',
+    shareImage: '画像を共有',
+    saveImage: '画像を保存',
+    receiptA11y: (month) => `${month}のレシート`,
+  },
+  moments: {
+    milestoneA11y: 'マイルストーン',
+    dismissHint: 'タップで閉じる',
+    firstEntryTitle: 'はじめての記録',
+    firstEntryBody: 'いちばん大変な一件目、できました。',
+    streakTitle: (days) => `${days}日連続で記録`,
+    streakBody: '今週は毎日記録できました。',
+    underBudgetTitle: (m, amount) => `${m + 1}月・予算より${amount}少なく`,
+    underBudgetBody: '先月は予算内でした。おみごと。',
+    switchTitle: '30秒で乗り換え',
+    switchSubtitle: 'Zaim・マネーフォワード ME・おカネレコの記録をそのまま。',
+    switchStep1: '今のアプリでデータをCSVで書き出す',
+    switchStep2: '「ファイルを選ぶ」でそのCSVを選ぶ',
+    switchStep3: 'プレビューを確認して「読み込む」',
+    chooseFile: 'ファイルを選ぶ',
+    startFresh: 'ゼロから始める',
+    newBadge: 'NEW',
   },
 };

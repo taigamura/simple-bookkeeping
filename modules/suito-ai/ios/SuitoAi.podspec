@@ -12,7 +12,7 @@ Pod::Spec.new do |s|
   s.static_framework = true
 
   s.dependency 'ExpoModulesCore'
-  s.frameworks = 'FoundationModels', 'CoreSpotlight', 'UniformTypeIdentifiers', 'Speech', 'AVFoundation', 'Vision', 'VisionKit', 'UIKit'
+  s.frameworks = 'FoundationModels', 'CoreSpotlight', 'UniformTypeIdentifiers', 'Speech', 'AVFoundation', 'Vision', 'VisionKit', 'UIKit', 'WidgetKit'
 
   s.source_files = '**/*.{h,m,swift}'
   # DEFINES_MODULE: the App Intents compiled into the app target `import SuitoAi` for SuitoSiriStore.

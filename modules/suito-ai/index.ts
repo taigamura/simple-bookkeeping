@@ -6,7 +6,10 @@
  * Native shape: complex inputs/outputs cross the bridge as JSON strings (Codable on the Swift
  * side), so the Swift structs mirror the TS contract one to one.
  *
- * Errors: `ask`, the Siri file calls and `setSpotlight` reject with `error.code`:
+ * Widgets (ADR-0008): `widgetBridge.publish` writes the App Group snapshot and reloads the
+ * timelines; a no-op without the native module.
+ *
+ * Errors: `ask`, the Siri file calls, the widget calls and `setSpotlight` reject with `error.code`:
  *   ERR_UNAVAILABLE  on-device model unavailable (check availability())
  *   ERR_CONTEXT      exceeded the ~4K context window
  *   ERR_GUARDRAIL    guardrail violation or refusal
@@ -44,6 +47,7 @@ import type {
   ParsedEntry,
   SuitoAi,
 } from '../../ai/contract';
+import type { WidgetSnapshot } from '../../ai/widgetSnapshot';
 
 export type AskTextEvent = { requestId: string; text: string };
 
@@ -66,6 +70,12 @@ export interface SuitoAiNative {
   readSiriInbox(): Promise<string>;
   clearSiriInbox(ids: string[]): Promise<void>;
   setSpotlight(enabled: boolean, entriesJson: string): Promise<void>;
+  /** Writes `widget-snapshot.json` to the App Group container (ADR-0008). */
+  writeWidgetSnapshot(json: string): Promise<void>;
+  /** WidgetCenter.reloadAllTimelines(). */
+  reloadWidgets(): Promise<void>;
+  /** True once after the "＋ Expense" control ran (App Group defaults timestamp, 120 s window). */
+  consumeQuickAdd(): Promise<boolean>;
   addListener<E extends keyof NativeEvents>(event: E, listener: (event: NativeEvents[E]) => void): Subscription;
 }
 
@@ -168,6 +178,39 @@ export function createNativeSuitoAi(mod: SuitoAiNative): SuitoAi {
   };
 }
 
+/**
+ * Home / Lock Screen widgets (ADR-0008). Separate from the `SuitoAi` seam: widgets are not an
+ * AI surface and must update even where the model is unavailable. No-ops when the native module
+ * isn't linked (web, Jest, Android) or is an older build without the widget functions.
+ */
+export interface WidgetBridge {
+  /** Writes the snapshot, then reloads the widget timelines. Rejects on a native failure. */
+  publish(snapshot: WidgetSnapshot): Promise<void>;
+  /** True once after the "＋ Expense" control asked for the Entry sheet; never rejects. */
+  consumeQuickAdd(): Promise<boolean>;
+}
+
+type WidgetNative = Partial<Pick<SuitoAiNative, 'writeWidgetSnapshot' | 'reloadWidgets' | 'consumeQuickAdd'>>;
+
+export function createWidgetBridge(mod: WidgetNative | null): WidgetBridge {
+  return {
+    consumeQuickAdd: async () => {
+      try {
+        return (await mod?.consumeQuickAdd?.()) === true;
+      } catch {
+        return false;
+      }
+    },
+    publish: async (snapshot) => {
+      if (!mod?.writeWidgetSnapshot) return;
+      await mod.writeWidgetSnapshot(JSON.stringify(snapshot));
+      await mod.reloadWidgets?.();
+    },
+  };
+}
+
 const native = requireOptionalNativeModule<SuitoAiNative>('SuitoAi');
 
 export const nativeSuitoAi: SuitoAi | null = native ? createNativeSuitoAi(native) : null;
+
+export const widgetBridge: WidgetBridge = createWidgetBridge(native);

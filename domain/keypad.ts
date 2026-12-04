@@ -101,3 +101,59 @@ export function amountValue(amountStr: string): number {
   const rounded = Math.round(result);
   return Number.isFinite(rounded) && rounded > 0 && rounded <= 999_999_999 ? rounded : 0;
 }
+
+/**
+ * `tokenize('1200+300×2')` → `['1200', '+', '300', '×', '2']`. A trailing
+ * operator is its own token. Used by the Entry hero's chain display (K-D).
+ */
+export function tokenize(amountStr: string): string[] {
+  return amountStr.match(/\d+|[+−×÷]/g) ?? [];
+}
+
+/** The Entry hero's view of an expression (K-D, PRD suito-1.2). */
+export interface ExpressionParts {
+  /** Tokens shown on the dim chain line above the hero. */
+  chain: string[];
+  /** What the hero shows: the operand being typed, or a pending operator. */
+  current: string;
+  /** True when `current` is an operator (the hero shows it dimmed). */
+  pendingOperator: boolean;
+  /** Number of operands in the whole expression. */
+  operands: number;
+  /** Total tokens; the hero pops when this changes. */
+  tokenCount: number;
+}
+
+/**
+ * Split an expression into the chain line and the hero. The hero is the last
+ * token: the operand being typed, or (right after an operator) that operator,
+ * which stays there until the next digit pushes it onto the chain.
+ */
+export function splitExpression(amountStr: string): ExpressionParts {
+  const tokens = tokenize(amountStr);
+  const last = tokens[tokens.length - 1] ?? '';
+  return {
+    chain: tokens.slice(0, -1),
+    current: last,
+    pendingOperator: OPERATOR_PATTERN.test(last),
+    operands: tokens.filter((t) => !OPERATOR_PATTERN.test(t)).length,
+    tokenCount: tokens.length,
+  };
+}
+
+/** `['1200', '+', '300', '×']` → `'1,200 + 300 ×'`. */
+export function formatChain(tokens: string[]): string {
+  return tokens
+    .map((t) => (OPERATOR_PATTERN.test(t) ? t : Number(t).toLocaleString('en-US')))
+    .join(' ');
+}
+
+/**
+ * The `= ¥total` preview under the hero: the expression's value with any
+ * trailing operator stripped, or null until there are two operands to combine.
+ */
+export function previewValue(amountStr: string): number | null {
+  const complete = amountStr.replace(TRAILING_OPERATOR_PATTERN, '');
+  if (splitExpression(complete).operands < 2) return null;
+  return amountValue(complete);
+}

@@ -13,9 +13,18 @@
  * `day` matches `pulseDay` — the landing-pulse ring a just-saved entry gets is
  * owned entirely by `DayCell`; this component only routes the nonce to the
  * right cell.
+ *
+ * `glide` (PRD suito-1.2 T-C): when the app returns to today after 5+ minutes
+ * away, a selection ring glides from the old day's cell to today's
+ * (spring d16 s200), holds a beat, and fades. The old day's position is read
+ * in *this* grid (same day number, clamped) when the old selection was in
+ * another month. Reduced motion: no ring at all; the selection just cuts.
+ * A glide older than `GLIDE_FRESH_MS` is ignored, so a grid remounting later
+ * (tab switch, pager rebuild) never replays it.
  */
-import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import Animated, { runOnJS, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 
 import {
   daysInMonth,
@@ -26,8 +35,43 @@ import {
   type RecurrenceDate,
   type Transaction,
 } from '../domain';
-import { Txt } from '../theme';
+import {
+  Txt,
+  durations,
+  easings,
+  metrics,
+  useMotion,
+  useTheme,
+  withAppDelay,
+  withAppSpring,
+  withAppTiming,
+} from '../theme';
 import { DayCell } from './DayCell';
+
+/** A request to glide the selection ring from `fromDay` onto the selected day. */
+export interface TodayGlide {
+  fromDay: number;
+  /** Bumped per return-to-today so two in a row both play. */
+  nonce: number;
+  /** `Date.now()` when requested; stale requests are ignored. */
+  at: number;
+}
+
+/** The T-C glide spring (PRD: d16 s200). */
+export const GLIDE_SPRING = { damping: 16, stiffness: 200, mass: 1 } as const;
+const GLIDE_FRESH_MS = 1500;
+/** How long the ring rests on today before fading. */
+const GLIDE_HOLD_MS = 700;
+/** Slot padding (styles.slot) and how far the ring sits outside the cell. */
+const SLOT_PAD = 3;
+const RING_OUTSET = 3;
+
+interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
 
 interface CalendarGridProps {
   y: number;
@@ -42,6 +86,8 @@ interface CalendarGridProps {
   pulseDay?: number;
   /** Nonce for that pulse — see `DayCell`'s `pulse` prop. */
   pulseNonce?: number;
+  /** Return-to-today ring glide onto `selectedDay` (T-C). */
+  glide?: TodayGlide | null;
   onSelectDay: (day: number) => void;
 }
 
@@ -74,9 +120,81 @@ export function CalendarGrid({
   view,
   pulseDay,
   pulseNonce,
+  glide,
   onSelectDay,
 }: CalendarGridProps) {
   const weeks = monthWeeks(y, m);
+  const { colors } = useTheme();
+  const { enabled } = useMotion();
+
+  // Cell geometry, relative to the grid: row y/height + slot x/width.
+  const rows = useRef<Record<number, { y: number; h: number }>>({});
+  const slots = useRef<Record<string, { x: number; w: number }>>({});
+  const cellRect = (day: number): Rect | null => {
+    const lead = weeks[0].findIndex((d) => d !== null);
+    const index = lead + day - 1;
+    const wi = Math.floor(index / 7);
+    const di = index % 7;
+    const row = rows.current[wi];
+    const slot = slots.current[`${wi}-${di}`];
+    if (!row || !slot) return null;
+    return { x: slot.x + SLOT_PAD, y: row.y, w: slot.w - SLOT_PAD * 2, h: row.h };
+  };
+
+  const [ringOn, setRingOn] = useState(false);
+  const ringX = useSharedValue(0);
+  const ringY = useSharedValue(0);
+  const ringW = useSharedValue(0);
+  const ringH = useSharedValue(0);
+  const ringOpacity = useSharedValue(0);
+  const playedNonce = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!glide || !enabled || playedNonce.current === glide.nonce) return;
+    if (Date.now() - glide.at > GLIDE_FRESH_MS) return;
+    playedNonce.current = glide.nonce;
+    let tries = 0;
+    let frame: number | null = null;
+    const start = () => {
+      const from = cellRect(Math.min(glide.fromDay, daysInMonth(y, m)));
+      const to = cellRect(selectedDay);
+      if (!from || !to) {
+        // A freshly mounted page may not have laid out yet; give it a few frames.
+        if (tries++ < 20) frame = requestAnimationFrame(start);
+        return;
+      }
+      ringX.value = from.x;
+      ringY.value = from.y;
+      ringW.value = from.w;
+      ringH.value = from.h;
+      ringOpacity.value = 1;
+      setRingOn(true);
+      ringX.value = withAppSpring(to.x, GLIDE_SPRING);
+      ringY.value = withAppSpring(to.y, GLIDE_SPRING);
+      ringW.value = withAppSpring(to.w, GLIDE_SPRING);
+      ringH.value = withAppSpring(to.h, GLIDE_SPRING);
+      ringOpacity.value = withAppDelay(
+        GLIDE_HOLD_MS,
+        withAppTiming(0, { duration: durations.base, easing: easings.exit }, (finished) => {
+          if (finished) runOnJS(setRingOn)(false);
+        }),
+      );
+    };
+    start();
+    return () => {
+      if (frame !== null) cancelAnimationFrame(frame);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [glide?.nonce, enabled]);
+
+  const ringStyle = useAnimatedStyle(() => ({
+    opacity: ringOpacity.value,
+    left: ringX.value - RING_OUTSET,
+    top: ringY.value - RING_OUTSET,
+    width: ringW.value + RING_OUTSET * 2,
+    height: ringH.value + RING_OUTSET * 2,
+  }));
+
   // Build the daily totals once. Calling dayNet() from every cell filters the
   // whole month once per day, which becomes noticeable for a busy ledger.
   const dailyNets = new Map<number, number>();
@@ -98,9 +216,24 @@ export function CalendarGrid({
 
       <View style={styles.grid}>
         {weeks.map((week, wi) => (
-          <View key={wi} style={styles.weekRow} testID="calendar-week">
+          <View
+            key={wi}
+            style={styles.weekRow}
+            testID="calendar-week"
+            onLayout={(e: LayoutChangeEvent) => {
+              const { y: rowY, height } = e.nativeEvent.layout;
+              rows.current[wi] = { y: rowY, h: height };
+            }}
+          >
             {week.map((day, di) => (
-              <View key={di} style={styles.slot}>
+              <View
+                key={di}
+                style={styles.slot}
+                onLayout={(e: LayoutChangeEvent) => {
+                  const { x, width } = e.nativeEvent.layout;
+                  slots.current[`${wi}-${di}`] = { x, w: width };
+                }}
+              >
                 {day != null && (
                   <DayCell
                     day={day}
@@ -116,6 +249,13 @@ export function CalendarGrid({
             ))}
           </View>
         ))}
+        {ringOn && (
+          <Animated.View
+            pointerEvents="none"
+            testID="selection-glide-ring"
+            style={[styles.ring, { borderColor: colors.positive }, ringStyle]}
+          />
+        )}
       </View>
     </View>
   );
@@ -129,5 +269,10 @@ const styles = StyleSheet.create({
   grid: { rowGap: 6 },
   headSlot: { flex: 1, alignItems: 'center' },
   // Each column is 1/7 of the row; its DayCell stretches to fill the padding box.
-  slot: { flex: 1, paddingHorizontal: 3 },
+  slot: { flex: 1, paddingHorizontal: SLOT_PAD },
+  ring: {
+    position: 'absolute',
+    borderWidth: 2,
+    borderRadius: metrics.dayCellRadius + RING_OUTSET,
+  },
 });

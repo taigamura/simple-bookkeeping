@@ -51,4 +51,34 @@ for (const phone of PHONES) {
       }).toPass({ timeout: OPEN_TIMEOUT });
     });
   }
+
+  // K-D + C-C (PRD suito-1.2): the chain line, the preview and the
+  // "Suggested from your note" label all count toward the form's height.
+  const ai = phone.aiFits !== false;
+  test(`Entry still fits on ${phone.name} with a chain, a preview and a suggestion${ai ? ' (AI line)' : ''}`, async ({ page }) => {
+    await page.setViewportSize({
+      width: phone.width + 50,
+      height: phone.height - phone.top - phone.bottom + 50,
+    });
+    await page.goto(ai ? '/?ai=fake' : '/');
+    await expect(page.getByTestId('loading-screen')).toBeHidden({ timeout: OPEN_TIMEOUT });
+    await page.getByLabel('Add entry', { exact: true }).click();
+    const entry = sheet(page, 'entry-sheet');
+    await expect(entry).toBeVisible({ timeout: OPEN_TIMEOUT });
+    for (const key of ['1', '2', '0', '0', 'Add', '3', '0', '0']) {
+      await entry.getByLabel(key, { exact: true }).click();
+    }
+    await entry.getByLabel('Note', { exact: true }).fill('train');
+    await expect(entry.getByText('✦ Suggested from your note', { exact: true })).toBeVisible({
+      timeout: OPEN_TIMEOUT,
+    });
+    await expect(entry.getByTestId('entry-preview')).toBeVisible();
+    await expect(async () => {
+      expect(await bodyOverflow(page), 'Entry body should not need a scroll').toBeLessThanOrEqual(1);
+      const zero = (await entry.getByLabel('0', { exact: true }).boundingBox())!;
+      const cta = (await entry.getByLabel('Add expense', { exact: true }).boundingBox())!;
+      expect(zero.y + zero.height, '0 key above the CTA').toBeLessThanOrEqual(cta.y);
+      expect(cta.y + cta.height, 'CTA on screen').toBeLessThanOrEqual(page.viewportSize()!.height);
+    }).toPass({ timeout: OPEN_TIMEOUT });
+  });
 }

@@ -1,7 +1,9 @@
 import Foundation
 
-// Siri bridge files in the app's own Documents dir (ADR-0006 amendment: no App Group; the App
-// Intents run in the main app target, so they share this container).
+// Siri bridge files in the App Group container (ADR-0008; 1.1.0 kept them in the app's
+// Documents dir). The first access after the update moves 1.1.0's files over (one-time read
+// fallback), so a Siri entry queued before the update still merges. Without the App Group
+// entitlement (unsigned simulator build) the files stay in Documents.
 //
 //   suito-siri-snapshot.json  written by JS after every save (SiriSnapshot in ai/contract.ts)
 //   suito-siri-inbox.json     JSON array of InboxEntry, appended by the Siri AddEntry intent,
@@ -123,8 +125,44 @@ public enum SuitoSiriStore {
   public static var documentsURL: URL {
     FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
   }
-  public static var snapshotURL: URL { documentsURL.appendingPathComponent(snapshotFileName) }
-  public static var inboxURL: URL { documentsURL.appendingPathComponent(inboxFileName) }
+
+  /// The App Group container, else Documents.
+  public static var baseURL: URL {
+    migrateLegacyFiles
+    return SuitoAppGroup.containerURL ?? documentsURL
+  }
+  public static var snapshotURL: URL { baseURL.appendingPathComponent(snapshotFileName) }
+  public static var inboxURL: URL { baseURL.appendingPathComponent(inboxFileName) }
+
+  /// One-time move of 1.1.0's Documents files into the App Group container. The inbox is
+  /// merged by id so nothing queued on either side is lost; the snapshot is copied only if
+  /// the group has none (JS rewrites it on the next save anyway). Runs once per process;
+  /// a legacy file is deleted only after its contents landed in the group.
+  private static let migrateLegacyFiles: Void = {
+    guard let group = SuitoAppGroup.containerURL else { return }
+    let fm = FileManager.default
+    let legacyInbox = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+      .appendingPathComponent(inboxFileName)
+    let legacySnapshot = legacyInbox.deletingLastPathComponent().appendingPathComponent(snapshotFileName)
+    if let data = try? Data(contentsOf: legacyInbox) {
+      let legacy = (try? JSONDecoder().decode([SuitoInboxEntry].self, from: data)) ?? []
+      let target = group.appendingPathComponent(inboxFileName)
+      var merged: [SuitoInboxEntry] = []
+      if let current = try? Data(contentsOf: target) {
+        merged = (try? JSONDecoder().decode([SuitoInboxEntry].self, from: current)) ?? []
+      }
+      for entry in legacy where !merged.contains(where: { $0.id == entry.id }) { merged.append(entry) }
+      if let out = try? JSONEncoder().encode(merged), (try? out.write(to: target, options: .atomic)) != nil {
+        try? fm.removeItem(at: legacyInbox)
+      }
+    }
+    if fm.fileExists(atPath: legacySnapshot.path) {
+      let target = group.appendingPathComponent(snapshotFileName)
+      if fm.fileExists(atPath: target.path) || (try? fm.copyItem(at: legacySnapshot, to: target)) != nil {
+        try? fm.removeItem(at: legacySnapshot)
+      }
+    }
+  }()
 
   // MARK: snapshot
 

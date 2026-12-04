@@ -84,6 +84,7 @@ import {
 } from '../domain';
 import { strings } from '../i18n';
 import { AnimatedNumber, ListRow, MonthPager, PressScale } from '../ui';
+import type { TodayGlide } from '../ui/CalendarGrid';
 import {
   useTheme,
   metrics,
@@ -153,6 +154,8 @@ interface CalendarScreenProps {
   pulseNonce?: number;
   /** Suito AI one-liners; absent = no AI surfaces at all. */
   ai?: CalendarAiProps;
+  /** Return-to-today (T-C): the month crossfades and the ring glides onto today. */
+  todayGlide?: TodayGlide | null;
 }
 
 // Income is the only tinted figure; a negative net is plain ink. Red is
@@ -183,6 +186,7 @@ export function CalendarScreen({
   pulseDay,
   pulseNonce,
   ai,
+  todayGlide,
 }: CalendarScreenProps) {
   const { colors } = useTheme();
   const { enabled } = useMotion();
@@ -277,6 +281,15 @@ export function CalendarScreen({
     // tab switch, so month changes should not replay it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // T-C: a return to today crossfades the month in (the title slides on its
+  // own, above, because the month changed). Reduced motion: an instant cut.
+  useEffect(() => {
+    if (!todayGlide || !enabled) return;
+    gridOpacity.value = 0;
+    gridOpacity.value = withAppTiming(1, { duration: durations.base, easing: easings.standard });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [todayGlide?.nonce]);
 
   const gridAnimatedStyle = useAnimatedStyle(() => ({
     opacity: gridOpacity.value,
@@ -396,6 +409,7 @@ export function CalendarScreen({
           pulseM={pulseM}
           pulseDay={pulseDay}
           pulseNonce={pulseNonce}
+          glide={todayGlide}
           onSelectDay={onSelectDay}
           onMonthChange={onMonthChange}
         />

@@ -143,7 +143,7 @@ Do not assume these are committed. Another agent should inspect and decide wheth
 SSH into the build server:
 
 ```sh
-ssh -i ~/.ssh/simple-bookkeeping-buildserver taigamura@192.168.50.175
+ssh -i ~/.ssh/macbook-server taigamura@192.168.50.175
 ```
 
 Run verification on the Mac:

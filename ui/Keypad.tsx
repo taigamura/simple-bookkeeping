@@ -3,14 +3,15 @@
  * clear, equals, and ⌫. It is presentational: each press reports a `KeypadKey`
  * and the parent applies `pressKey` from the domain.
  *
- * Every key is a `PressScale` (`control` — these are small square targets, the
- * case that scale factor is tuned for) rather than a plain `Pressable`. The
- * pad is the single most-tapped surface in the app, so it is also the surface
- * where a felt response matters most: eighteen keys getting struck in quick
- * succession while entering an amount should each read as received. The
- * existing `pressed`→`card3` background swap stays exactly as it was — it is
- * cheap, instant, and gives the key a second cue (fill) on top of the new
- * scale, which is what makes a very fast tap-tap-tap still legible per key.
+ * Every key is a `PressScale` with `sink="key"` (ADR-0007 P-C): it rests on a
+ * hard 4pt `card3` shadow and drops into it while held, springing back with a
+ * little rebound. The pad is the single most-tapped surface in the app, so it
+ * is also the surface where a felt response matters most: eighteen keys
+ * getting struck in quick succession while entering an amount should each read
+ * as received. The existing `pressed`→`card3` background swap stays exactly as
+ * it was — it is cheap, instant, and gives the key a second cue (fill) on top
+ * of the sink, and it is the whole cue under reduced motion. The 4pt shadow
+ * fits inside the row gap (≥ 5pt even at the compact floor).
  *
  * ## Compact sizing
  *
@@ -32,7 +33,7 @@ import { StyleSheet, View } from 'react-native';
 import type { KeypadKey } from '../domain';
 import { strings } from '../i18n';
 import { keypadTap } from '../platform/haptics';
-import { useTheme, metrics, Txt } from '../theme';
+import { useTheme, metrics, sinkDepth, Txt } from '../theme';
 import { PressScale } from './PressScale';
 
 const KEYS: KeypadKey[] = [
@@ -83,11 +84,11 @@ export function Keypad({
     del: strings.keypad.delete,
   };
   return (
-    <View style={[styles.grid, { rowGap }]}>
+    <View testID="keypad" style={[styles.grid, { rowGap }]}>
       {KEYS.map((key) => (
         <PressScale
           key={key}
-          scale="control"
+          sink="key"
           onPress={() => {
             keypadTap();
             onKey(key);
@@ -118,6 +119,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
+    // Room for the last row's sink shadow, or the sheet's scroll viewport clips it.
+    paddingBottom: sinkDepth.key,
     // rowGap is supplied per-render so it can compact with the keys.
   },
   key: {

@@ -4,7 +4,7 @@
  * field whose value is included in the saved draft.
  */
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react-native';
+import { act, render, screen, fireEvent } from '@testing-library/react-native';
 import { StyleSheet, type ViewStyle } from 'react-native';
 
 import { type Transaction } from '../domain';
@@ -312,5 +312,114 @@ describe('EntrySheet (repeat management)', () => {
 
     fireEvent.press(screen.getByRole('radio', { name: 'Food' }));
     expect(screen.getByLabelText('Save this and future').props.accessibilityState.disabled).toBe(false);
+  });
+});
+
+describe('EntrySheet keypad chain (K-D)', () => {
+  const press = (...labels: string[]) => labels.forEach((l) => fireEvent.press(screen.getByLabelText(l)));
+  const text = (id: string) => {
+    const children = screen.getByTestId(id).props.children;
+    return Array.isArray(children) ? children.join('') : String(children ?? '');
+  };
+
+  it('a pending operator shows in the hero; the chain and preview keep the sum visible', () => {
+    renderSheet();
+    press('1', '2', '0', '0', 'Add', '3', '0', '0', 'Multiply');
+    expect(text('entry-hero')).toBe('×');
+    expect(text('entry-chain')).toBe('1,200 + 300');
+    expect(text('entry-preview')).toBe('= ¥1,500');
+  });
+
+  it('the next operand takes the hero; the preview follows × precedence', () => {
+    renderSheet();
+    press('1', '2', '0', '0', 'Add', '3', '0', '0', 'Multiply', '2');
+    expect(text('entry-hero')).toBe('¥2');
+    expect(text('entry-chain')).toBe('1,200 + 300 ×');
+    expect(text('entry-preview')).toBe('= ¥1,800');
+  });
+
+  it('no preview for a single operand', () => {
+    renderSheet();
+    press('5', '0');
+    expect(text('entry-hero')).toBe('¥50');
+    expect(screen.queryByTestId('entry-preview')).toBeNull();
+  });
+
+  it('saves the evaluated total of the chain', () => {
+    const onSave = jest.fn();
+    renderSheet({ onSave });
+    press('1', '2', '0', '0', 'Add', '3', '0', '0', 'Multiply', '2', 'Add expense');
+    expect(onSave.mock.calls[0][0].amountStr).toBe('1200+300×2');
+  });
+});
+
+describe('EntrySheet categories (C-C)', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  const radios = () => screen.getAllByRole('radio').map((r) => {
+    const label = r.findAll((n) => typeof n.props.children === 'string')[0];
+    return label?.props.children as string;
+  });
+
+  it('+ New commits a trimmed name, selects it and asks the host to persist it', () => {
+    const onAddCategory = jest.fn();
+    renderSheet({ onAddCategory });
+    fireEvent.press(screen.getByRole('button', { name: 'New category' }));
+    const field = screen.getByLabelText('New category');
+    fireEvent.changeText(field, '  Pets ');
+    fireEvent(field, 'submitEditing');
+    expect(onAddCategory).toHaveBeenCalledWith('expense', 'Pets');
+    expect(screen.getByRole('radio', { name: 'Pets' }).props.accessibilityState.selected).toBe(true);
+    expect(screen.getByText('+ New')).toBeTruthy();
+  });
+
+  it('+ New with an existing name (any case) selects it without adding', () => {
+    const onAddCategory = jest.fn();
+    renderSheet({ onAddCategory });
+    fireEvent.press(screen.getByRole('button', { name: 'New category' }));
+    const field = screen.getByLabelText('New category');
+    fireEvent.changeText(field, 'rent');
+    fireEvent(field, 'submitEditing');
+    expect(onAddCategory).not.toHaveBeenCalled();
+    expect(screen.getByRole('radio', { name: 'Rent' }).props.accessibilityState.selected).toBe(true);
+  });
+
+  it('a note keyword selects that category, moves it first and shows the marker', () => {
+    renderSheet({ expCats: ['Food', 'Rent', 'Transport'] });
+    fireEvent.changeText(screen.getByLabelText('Note'), 'train');
+    expect(screen.queryByText('✦ Suggested from your note')).toBeNull();
+    act(() => jest.advanceTimersByTime(400));
+    expect(screen.getByRole('radio', { name: 'Transport' }).props.accessibilityState.selected).toBe(true);
+    expect(screen.getByText('✦ Suggested from your note')).toBeTruthy();
+    expect(radios().filter((r) => ['Food', 'Rent', 'Transport'].includes(r))[0]).toBe('Transport');
+  });
+
+  it('history beats keywords', () => {
+    renderSheet({
+      expCats: ['Food', 'Rent', 'Transport'],
+      history: [{ note: 'train', category: 'Rent', type: 'expense' }],
+    });
+    fireEvent.changeText(screen.getByLabelText('Note'), 'Train');
+    act(() => jest.advanceTimersByTime(400));
+    expect(screen.getByRole('radio', { name: 'Rent' }).props.accessibilityState.selected).toBe(true);
+  });
+
+  it('a manual chip tap clears the marker and stops further auto-picks', () => {
+    renderSheet({ expCats: ['Food', 'Rent', 'Transport'] });
+    fireEvent.changeText(screen.getByLabelText('Note'), 'train');
+    act(() => jest.advanceTimersByTime(400));
+    fireEvent.press(screen.getByRole('radio', { name: 'Food' }));
+    expect(screen.queryByText('✦ Suggested from your note')).toBeNull();
+    fireEvent.changeText(screen.getByLabelText('Note'), 'rent payment');
+    act(() => jest.advanceTimersByTime(400));
+    expect(screen.getByRole('radio', { name: 'Food' }).props.accessibilityState.selected).toBe(true);
+  });
+
+  it('opening an existing entry never re-categorises it', () => {
+    renderSheet({ editing: editingEntry({ note: 'train', category: 'Rent' }), expCats: ['Food', 'Rent', 'Transport'] });
+    fireEvent.changeText(screen.getByLabelText('Note'), 'train home');
+    act(() => jest.advanceTimersByTime(400));
+    expect(screen.getByRole('radio', { name: 'Rent' }).props.accessibilityState.selected).toBe(true);
   });
 });

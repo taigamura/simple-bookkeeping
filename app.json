@@ -2,8 +2,9 @@
   "expo": {
     "name": "Suito",
     "slug": "kaji",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "portrait",
+    "scheme": "suito",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
@@ -20,6 +21,11 @@
         "NSSpeechRecognitionUsageDescription": "Suito turns what you say into text on your iPhone to fill in an entry. Nothing is sent anywhere.",
         "NSCameraUsageDescription": "Suito uses the camera to scan a receipt and fill in an entry. The receipt is read on your iPhone and the photo is not saved.",
         "NSPhotoLibraryUsageDescription": "Suito doesn't read your photo library. Receipts are scanned with the camera and read on your iPhone; no photo is saved or sent."
+      },
+      "entitlements": {
+        "com.apple.security.application-groups": [
+          "group.com.taigamura.kaji"
+        ]
       }
     },
     "android": {
@@ -51,7 +57,8 @@
         }
       ],
       "@sentry/react-native/expo",
-      "./plugins/withSuitoAppIntents.js"
+      "./plugins/withSuitoAppIntents.js",
+      "./plugins/withSuitoWidgets.js"
     ],
     "extra": {
       "sentryDsn": "",

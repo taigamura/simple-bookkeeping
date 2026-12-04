@@ -8,12 +8,13 @@
  *
  * ## Motion
  *
- * Rows enter and leave rather than appear and vanish: a new entry fades/slides
- * in (`FadeInDown`), a deleted one fades/slides out (`FadeOut`), and every row
+ * Rows enter and leave rather than appear and vanish: a new entry tears in
+ * left → right (`TearReveal`, ADR-0007 S-C: 380ms, 45ms stagger capped at 6),
+ * a deleted one fades/slides out (`FadeOut`), and every row
  * carries `LinearTransition` so the rows above and below a deletion reflow to
- * close the gap smoothly instead of jumping. All three are list-local motion
- * (`durations.quick`, matching a chip fill or a segment slide, not a
- * screen-scale crossfade), and all three are inert whenever `useMotion()`
+ * close the gap smoothly instead of jumping. The exit and reflow are list-local
+ * motion (`durations.quick`/`base`, not a screen-scale crossfade), and all
+ * three are inert whenever `useMotion()`
  * reports motion off — an `Animated.View` with no `entering`/`exiting`/`layout`
  * behaves exactly like a plain `View`, so the disabled path does not need a
  * separate render tree the way `DayCell`'s does.
@@ -39,7 +40,7 @@ import React, { useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import Swipeable from 'react-native-gesture-handler/Swipeable';
-import Animated, { FadeInDown, FadeOutLeft, LinearTransition } from 'react-native-reanimated';
+import Animated, { FadeOutLeft, LinearTransition } from 'react-native-reanimated';
 
 import {
   emojiFor,
@@ -52,9 +53,12 @@ import {
 import { strings } from '../i18n';
 import { useTheme, metrics, durations, easings, useMotion, ReduceMotion, Txt } from '../theme';
 import { PressScale } from './PressScale';
+import { TearReveal } from './TearReveal';
 
 interface ListRowProps {
   entry: Transaction;
+  /** Position in the list, for the tear-in stagger. Defaults to mount order. */
+  index?: number;
   symbol?: string;
   /** First row in the card — omit the top divider. */
   first?: boolean;
@@ -68,6 +72,7 @@ interface ListRowProps {
 
 export function ListRow({
   entry,
+  index,
   symbol = DEFAULT_CURRENCY.symbol,
   first = false,
   onPress,
@@ -206,13 +211,6 @@ export function ListRow({
 
   return (
     <Animated.View
-      entering={
-        enabled
-          ? FadeInDown.duration(durations.quick)
-              .easing(easings.standard)
-              .reduceMotion(ReduceMotion.Never)
-          : undefined
-      }
       exiting={
         enabled
           ? FadeOutLeft.duration(durations.base)
@@ -226,7 +224,7 @@ export function ListRow({
           : undefined
       }
     >
-      {wrapped}
+      <TearReveal index={index}>{wrapped}</TearReveal>
     </Animated.View>
   );
 }
