@@ -211,6 +211,23 @@ public class SuitoAiModule: Module {
       }
     }
 
+    // Widgets (ADR-0008): JS builds the snapshot, Swift only stores it and pokes WidgetKit.
+    AsyncFunction("writeWidgetSnapshot") { (json: String) throws -> Void in
+      do {
+        try SuitoAppGroup.writeWidgetSnapshot(json: json)
+      } catch {
+        throw suitoException(.io, "writeWidgetSnapshot: \(error.localizedDescription)")
+      }
+    }
+
+    AsyncFunction("reloadWidgets") { () -> Void in
+      SuitoAppGroup.reloadWidgets()
+    }
+
+    AsyncFunction("consumeQuickAdd") { () -> Bool in
+      SuitoAppGroup.consumeQuickAdd()
+    }
+
     AsyncFunction("setSpotlight") { (enabled: Bool, entriesJson: String, promise: Promise) in
       Task {
         do {

@@ -25,6 +25,9 @@ function fakeNative(overrides: Partial<SuitoAiNative> = {}) {
     readSiriInbox: jest.fn(async () => '[{"id":"u1","createdAt":"","date":"2026-10-23","type":"expense","amount":850,"category":"食費","note":""}]'),
     clearSiriInbox: jest.fn(async () => {}),
     setSpotlight: jest.fn(async () => {}),
+    writeWidgetSnapshot: jest.fn(async () => {}),
+    reloadWidgets: jest.fn(async () => {}),
+    consumeQuickAdd: jest.fn(async () => true),
     startListening: jest.fn(async () => 'started' as const),
     stopListening: jest.fn(async () => ' 昨日ランチ 850円 '),
     cancelListening: jest.fn(),
@@ -208,5 +211,61 @@ describe('voice, receipt and one-liners', () => {
     expect(native.wordLine).not.toHaveBeenCalled();
     const fact = { id: 'x', label: 'l', display: '¥1', value: 1, tone: 'neutral' as const };
     await expect(ai.wordLine({ kind: 'day', facts: [fact], locale: 'ja' })).resolves.toBeNull();
+  });
+});
+
+describe('widgetBridge', () => {
+  const snapshot = {
+    version: 1 as const,
+    generatedAt: '2026-12-04T00:00:00.000Z',
+    locale: 'en' as const,
+    currencySymbol: '¥',
+    date: '2026-12-04',
+    month: '2026-12',
+    firstWeekday: 2,
+    today: 1850,
+    monthTotal: 42300,
+    budget: 50000,
+    lastMonthTotal: 39000,
+    days: [0, 0, 0, 1850],
+  };
+
+  it('is a no-op without the native module', async () => {
+    mockRequire.mockReturnValue(null);
+    await expect(load().widgetBridge.publish(snapshot)).resolves.toBeUndefined();
+  });
+
+  it('writes the snapshot as JSON, then reloads the timelines', async () => {
+    const { native } = fakeNative();
+    const order: string[] = [];
+    (native.writeWidgetSnapshot as jest.Mock).mockImplementation(async () => order.push('write'));
+    (native.reloadWidgets as jest.Mock).mockImplementation(async () => order.push('reload'));
+    mockRequire.mockReturnValue(native);
+    await load().widgetBridge.publish(snapshot);
+    expect(native.writeWidgetSnapshot).toHaveBeenCalledWith(JSON.stringify(snapshot));
+    expect(order).toEqual(['write', 'reload']);
+  });
+
+  it('skips a native build without the widget functions (1.1.0 binary)', async () => {
+    const { native } = fakeNative();
+    const old: Partial<typeof native> = { ...native };
+    delete old.writeWidgetSnapshot;
+    delete old.reloadWidgets;
+    await expect(load().createWidgetBridge(old).publish(snapshot)).resolves.toBeUndefined();
+  });
+
+  it('consumeQuickAdd passes native true through, else false, and never rejects', async () => {
+    const { native } = fakeNative();
+    await expect(load().createWidgetBridge(native).consumeQuickAdd()).resolves.toBe(true);
+    await expect(load().createWidgetBridge(null).consumeQuickAdd()).resolves.toBe(false);
+    await expect(load().createWidgetBridge({}).consumeQuickAdd()).resolves.toBe(false);
+    const broken = fakeNative({ consumeQuickAdd: jest.fn(async () => Promise.reject(new Error('x'))) });
+    await expect(load().createWidgetBridge(broken.native).consumeQuickAdd()).resolves.toBe(false);
+  });
+
+  it('does not reload when the write fails', async () => {
+    const { native } = fakeNative({ writeWidgetSnapshot: jest.fn(async () => Promise.reject(new Error('io'))) });
+    await expect(load().createWidgetBridge(native).publish(snapshot)).rejects.toThrow('io');
+    expect(native.reloadWidgets).not.toHaveBeenCalled();
   });
 });
