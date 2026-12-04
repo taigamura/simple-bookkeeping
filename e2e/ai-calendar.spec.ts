@@ -68,6 +68,8 @@ function seedState() {
         },
       ],
       calendarView: 'dots',
+      // Not about the banner (ADR-0009): own Remove ads, as e2e/seed.ts does.
+      adsRemoved: true,
     },
   };
 }

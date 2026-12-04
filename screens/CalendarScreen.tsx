@@ -462,7 +462,11 @@ export function CalendarScreen({
             </Txt>
           </View>
         ) : (
-          <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
+          <ScrollView
+            testID="day-list"
+            contentContainerStyle={styles.list}
+            showsVerticalScrollIndicator={false}
+          >
             <View style={styles.dayCard}>
               {rows.map((entry, i) => (
                 <ListRow

@@ -12,6 +12,7 @@ export function NativeTabHost(_props: {
   onAdd: () => void;
   render: (tab: Tab) => React.ReactNode;
   renderAccessory?: (props: { placement: 'inline' | 'expanded' | 'none' }) => React.ReactNode;
+  onBarHeight?: (height: number) => void;
 }): null {
   return null;
 }

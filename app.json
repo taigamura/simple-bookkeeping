@@ -58,7 +58,15 @@
       ],
       "@sentry/react-native/expo",
       "./plugins/withSuitoAppIntents.js",
-      "./plugins/withSuitoWidgets.js"
+      "./plugins/withSuitoWidgets.js",
+      [
+        "react-native-google-mobile-ads",
+        {
+          "iosAppId": "ca-app-pub-6862698457969651~6208124505",
+          "androidAppId": "ca-app-pub-3940256099942544~3347511713",
+          "skAdNetworkItems": ["cstr6suwn9.skadnetwork"]
+        }
+      ]
     ],
     "extra": {
       "sentryDsn": "",

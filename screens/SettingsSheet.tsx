@@ -47,6 +47,7 @@ import {
 } from '../theme';
 import { PressScale } from '../ui';
 import { useAi } from '../ai/AiProvider';
+import type { RemoveAds } from '../platform/useRemoveAds';
 
 /** Minimal shape shared by RN's `ScrollView` and gorhom's `BottomSheetScrollView`. */
 interface ScrollContainerProps {
@@ -88,6 +89,8 @@ interface SettingsSheetProps {
   onChangeAiNudges?: (enabled: boolean) => void;
   spotlightEnabled?: boolean;
   onChangeSpotlight?: (enabled: boolean) => void;
+  /** "Remove ads" + "Restore purchases" (ADR-0009). Absent hides the section. */
+  removeAds?: RemoveAds;
   /** Scrollable wrapper for the rows below the header (#44); see file header. */
   ScrollContainer?: ComponentType<ScrollContainerProps>;
 }
@@ -120,6 +123,7 @@ export function SettingsSheet({
   onChangeAiNudges,
   spotlightEnabled = true,
   onChangeSpotlight,
+  removeAds,
   ScrollContainer = ScrollView as ComponentType<ScrollContainerProps>,
 }: SettingsSheetProps) {
   return (
@@ -133,6 +137,7 @@ export function SettingsSheet({
         contentContainerStyle={styles.scrollBody}
         showsVerticalScrollIndicator={false}
       >
+        {removeAds && <RemoveAdsSection {...removeAds} />}
         <Appearance />
         <Motion />
         <AiSection
@@ -162,6 +167,66 @@ export function SettingsSheet({
         />
       </ScrollContainer>
     </View>
+  );
+}
+
+/**
+ * "Ads" (ADR-0009): the one-time Remove ads purchase, priced by StoreKit (the
+ * localized string, never a hardcoded number), and Restore purchases, which
+ * App Review requires next to any non-consumable. First in the sheet so the
+ * purchase is easy to find. Owned → a thank-you line instead of the buy row.
+ */
+function RemoveAdsSection({ owned, price, busy, onBuy, onRestore }: RemoveAds) {
+  const { colors } = useTheme();
+  const rowStyle = ({ pressed }: { pressed: boolean }) => [
+    styles.linkRow,
+    { backgroundColor: pressed ? colors.card3 : colors.card2, opacity: busy ? 0.6 : 1 },
+  ];
+  return (
+    <Section label={strings.ads.section} hint={owned ? undefined : strings.ads.sectionHint}>
+      <View testID="settings-ads" style={styles.adsRows}>
+        {owned ? (
+          <View
+            testID="settings-ads-owned"
+            style={[styles.linkRow, { backgroundColor: colors.card2 }]}
+          >
+            <Txt variant="listItem" tone="positive" style={styles.linkLabel}>
+              {strings.ads.owned}
+            </Txt>
+          </View>
+        ) : (
+          <Pressable
+            testID="settings-remove-ads"
+            onPress={onBuy}
+            disabled={busy}
+            accessibilityRole="button"
+            accessibilityLabel={`${strings.ads.removeAds}${price ? `, ${price}` : ''}`}
+            accessibilityState={{ disabled: busy, busy }}
+            style={rowStyle}
+          >
+            <Txt variant="listItem" tone="ink" style={styles.linkLabel}>
+              {strings.ads.removeAds}
+            </Txt>
+            <Txt testID="settings-remove-ads-price" variant="listItem" tone="positive">
+              {price ?? strings.ads.priceLoading}
+            </Txt>
+          </Pressable>
+        )}
+        <Pressable
+          testID="settings-restore-purchases"
+          onPress={onRestore}
+          disabled={busy}
+          accessibilityRole="button"
+          accessibilityLabel={strings.ads.restore}
+          accessibilityState={{ disabled: busy, busy }}
+          style={rowStyle}
+        >
+          <Txt variant="listItem" tone="ink" style={styles.linkLabel}>
+            {strings.ads.restore}
+          </Txt>
+        </Pressable>
+      </View>
+    </Section>
   );
 }
 
@@ -811,6 +876,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
   },
   linkLabel: { flex: 1 },
+  adsRows: { gap: 8 },
   switchRow: {
     flexDirection: 'row',
     alignItems: 'center',

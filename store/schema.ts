@@ -79,6 +79,11 @@ export interface AppState {
    *  blobs shipped — merge-by-known-keys load fills the default; repaired field
    *  by field like `ai`, so it never rejects the ledger. */
   moments: MomentsState;
+  /** "Remove ads" (ADR-0009): the non-consumable is owned. Set on purchase or
+   *  restore and re-validated from StoreKit on launch. Added after v1 blobs
+   *  shipped: absent → false; a malformed value degrades to false rather than
+   *  rejecting the ledger. Never taken from a restored backup file. */
+  adsRemoved: boolean;
 }
 
 export const DEFAULT_STATE: AppState = {
@@ -96,6 +101,7 @@ export const DEFAULT_STATE: AppState = {
   summaryGranularity: 'monthly',
   ai: DEFAULT_AI_STATE,
   moments: DEFAULT_MOMENTS,
+  adsRemoved: false,
 };
 
 /** On-disk envelope: the state plus a version tag for future migrations. */
@@ -118,6 +124,7 @@ const additiveStateKeys: StateKey[] = [
   'summaryGranularity',
   'ai',
   'moments',
+  'adsRemoved',
 ];
 const txTypes: TxType[] = ['income', 'expense'];
 const repeats: Repeat[] = ['never', 'daily', 'monthly', 'yearly'];
@@ -315,6 +322,8 @@ function validateField(key: StateKey, value: unknown): boolean {
       return true; // normalizeAiState repairs field by field; AI state never rejects the ledger
     case 'moments':
       return true; // normalizeMoments repairs field by field; never rejects the ledger
+    case 'adsRemoved':
+      return true; // anything but `true` degrades to false; never rejects the ledger
   }
 }
 
@@ -328,6 +337,7 @@ function normalizeField(key: StateKey, value: unknown): AppState[StateKey] | nul
   }
   if (key === 'ai') return normalizeAiState(value);
   if (key === 'moments') return normalizeMoments(value);
+  if (key === 'adsRemoved') return value === true;
   return value as AppState[StateKey];
 }
 
