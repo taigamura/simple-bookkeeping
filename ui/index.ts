@@ -6,6 +6,7 @@ export { SegmentedToggle, type SegmentOption } from './SegmentedToggle';
 export { Keypad } from './Keypad';
 export { CategoryChips } from './CategoryChips';
 export { ListRow } from './ListRow';
+export { TearReveal } from './TearReveal';
 export { DayCell } from './DayCell';
 export { CalendarGrid } from './CalendarGrid';
 export { MonthPager } from './MonthPager';

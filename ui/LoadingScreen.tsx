@@ -9,6 +9,7 @@ import {
   withAppSequence,
   withAppSpring,
   withAppTiming,
+  Txt,
 } from '../theme';
 import { useTheme } from '../theme/ThemeProvider';
 import { strings } from '../i18n';
@@ -16,7 +17,13 @@ import { strings } from '../i18n';
 const lightIcon = require('../assets/splash-icon.png');
 const darkIcon = require('../assets/splash-icon-dark.png');
 
-/** The native splash uses a 200pt image whose mark occupies 80% of its width. */
+/**
+ * Kippu mark geometry, from `assets/brand/kippu-mark.svg` (viewBox units):
+ * bars (6,9) 30×9 and (6,23) 18×9 with rx 4.5, dot centred (31.5,27.5) r 4.5.
+ * The drawn box is 30×23 units; it is scaled to the native splash's mark size.
+ *
+ * The native splash uses a 200pt image whose mark occupies 80% of its width.
+ */
 const NATIVE_IMAGE_SIZE = 200;
 const MARK_WIDTH = NATIVE_IMAGE_SIZE * 0.8;
 const MARK_SCALE = MARK_WIDTH / 30;
@@ -25,81 +32,68 @@ const MARK_HEIGHT = 23 * MARK_SCALE;
 const LOWER_TOP = 14 * MARK_SCALE;
 const LOWER_WIDTH = 18 * MARK_SCALE;
 const DOT_SIZE = 9 * MARK_SCALE;
-
-/** Time for all three pieces to land; the exit is a separate short crossfade. */
-export const ASSEMBLY_DURATION = 950;
-export const EXIT_DURATION = 160;
+/** The wordmark sits this far below the mark, and rises this far into place. */
+const WORD_GAP = 18;
+const WORD_RISE = 10;
+export const WORDMARK = 'Suito';
 
 /**
- * When each piece begins, measured from the start of the assembly (ms).
+ * L-A logo draw-in (ADR-0007), measured from the first React frame (ms).
  *
- * These are gathered here because the one thing that matters about them is
- * their relationship to `HANDOFF_HOLD + HANDOFF_FADE` — the moment the native
- * splash raster finishes clearing. That raster is an opaque picture of the
- * *finished* mark, so any piece that animates before it clears is animating
- * underneath a copy of itself, at its own destination, and cannot be seen to
- * move at all.
+ * The first frame is the native splash raster (an opaque picture of the
+ * *finished* mark), so nothing can be seen to draw until it has gone: it holds
+ * one frame's worth and then fades quickly, and the top bar starts drawing the
+ * moment it has cleared. From there the PRD's cadence: second bar +140, dot
+ * pops at +420 (spring d10 s260 m0.7), wordmark rises at +560.
  *
- * The top bar used to start at 60ms, and that is precisely what made it look
- * like it jumped in rather than travelled. Measured against the real curves:
- * by 180ms it had already covered 95% of its 18px (ease-out expo spends ~85%
- * of its distance in the first third) while the raster was still 48% opaque;
- * by the time the raster cleared at 240ms it sat 0.1px from home. There was
- * nothing left to watch, so the eye could only register it as appearing.
- *
- * The lower bar and the dot never had this problem — they started at 250ms and
- * 500ms, both after the raster was gone, which is why those two read correctly
- * and the first one did not. So the fix is to give the top bar the same
- * courtesy and then re-space the other two to keep an even cadence.
- *
- * The top bar's fade-in still overlaps the raster's tail (it starts while that
- * is ~33% opaque) so the stage is never momentarily empty; it is only the
- * *travel* that has to outlast the raster. `easings.screen` rather than
- * `easings.standard` for the same reason it exists on the tab swap: a curve
- * that front-loads its distance turns a slide into an appearance.
+ * Budget: `ASSEMBLY_DURATION + EXIT_DURATION` ≤ 1s, so a ready app is never
+ * held behind the overlay for longer than that (pinned in the unit test and
+ * `e2e/launch-logo.spec.ts`).
  */
-const HANDOFF_HOLD = 60;
-const HANDOFF_FADE = 180;
-const TOP_START = 200;
-const TOP_TRAVEL = 340;
-const LOWER_START = 430;
-const LOWER_TRAVEL = 290;
-const DOT_START = 660;
+const HANDOFF_HOLD = 40;
+const HANDOFF_FADE = 120;
+const DRAW_START = HANDOFF_HOLD + HANDOFF_FADE;
+const BAR_DRAW = 420;
+const LOWER_DELAY = 140;
+const DOT_DELAY = 420;
+const WORD_DELAY = 560;
+const WORD_DURATION = 200;
+
+/** Time for every piece to land; the exit is a separate short crossfade. */
+export const ASSEMBLY_DURATION = 860;
+export const EXIT_DURATION = 140;
 
 /**
- * The assembly timeline, exported so the raster-occlusion invariant above can
- * be asserted rather than left as a comment that drifts. `handoffClear` is the
- * moment the splash raster stops hiding the stage; every piece's *travel* has
- * to outlast it by enough to be worth watching.
+ * The draw-in timeline, exported so its invariants (order, cadence, the 1s
+ * budget, nothing drawing under the raster) are asserted rather than left as
+ * a comment that drifts.
  */
 export const TIMELINE = {
   handoffClear: HANDOFF_HOLD + HANDOFF_FADE,
-  top: { start: TOP_START, travel: TOP_TRAVEL },
-  lower: { start: LOWER_START, travel: LOWER_TRAVEL },
-  dot: { start: DOT_START },
+  top: { start: DRAW_START, travel: BAR_DRAW },
+  lower: { start: DRAW_START + LOWER_DELAY, travel: BAR_DRAW },
+  dot: { start: DRAW_START + DOT_DELAY },
+  word: { start: DRAW_START + WORD_DELAY, travel: WORD_DURATION },
 } as const;
 
 interface LoadingScreenProps {
   /** The Calendar is mounted behind this screen and can safely be revealed. */
   ready: boolean;
-  /** Called after the mark has assembled and this screen has faded away. */
+  /** Called after the mark has drawn in and this screen has faded away. */
   onFinished: () => void;
 }
 
 /**
- * Native-splash handoff and Kippu mark assembly.
+ * Native-splash handoff and Kippu mark draw-in (ADR-0007 L-A).
  *
  * The first React frame is the exact same 200pt raster as the native splash,
- * avoiding the old 200→112 size jump. It crossfades into geometry at the same
- * apparent 160pt mark size: top bar from the left, lower bar from below, then
- * the punched dot with one restrained spring. Once the app is genuinely ready,
- * this overlay fades to the already-mounted Calendar. Reduced Motion renders
- * the complete raster and reveals Calendar without scheduling any animation.
- *
- * The handoff raster is the constraint that shapes the whole assembly: it is a
- * picture of the mark already built, so nothing can be seen to arrive until it
- * has gone. See `TOP_START` for the timing that follows from that, and for the
- * bug it fixes.
+ * avoiding a size jump. It fades out and the mark draws itself at the same
+ * apparent 160pt size: each bar grows from its left cap to full length (a
+ * width animation on a 2-view stage, cheap and pill-shaped throughout), the
+ * dot pops with an overshooting spring, and the "Suito" wordmark rises in
+ * beneath. Once the app is genuinely ready, this overlay fades to the
+ * already-mounted Calendar. Reduced Motion renders the complete raster (a
+ * static mark) and reveals the Calendar without scheduling any animation.
  */
 export function LoadingScreen({ ready, onFinished }: LoadingScreenProps) {
   const { colors, mode } = useTheme();
@@ -108,12 +102,16 @@ export function LoadingScreen({ ready, onFinished }: LoadingScreenProps) {
   const onFinishedRef = useRef(onFinished);
 
   const handoffOpacity = useSharedValue(1);
-  const topX = useSharedValue(-18);
+  // Bars rest at full length (invisible) so that no frame ever shows a
+  // partially-drawn bar unless the draw-in is actually running.
+  const topWidth = useSharedValue(MARK_WIDTH);
+  const lowerWidth = useSharedValue(LOWER_WIDTH);
   const topOpacity = useSharedValue(0);
-  const lowerY = useSharedValue(18);
   const lowerOpacity = useSharedValue(0);
-  const dotScale = useSharedValue(0.25);
+  const dotScale = useSharedValue(0);
   const dotOpacity = useSharedValue(0);
+  const wordY = useSharedValue(0);
+  const wordOpacity = useSharedValue(0);
   const screenOpacity = useSharedValue(1);
 
   useEffect(() => {
@@ -123,64 +121,62 @@ export function LoadingScreen({ ready, onFinished }: LoadingScreenProps) {
   useEffect(() => {
     screenOpacity.value = 1;
 
-    if (!resolved) {
+    if (!resolved || !enabled) {
       handoffOpacity.value = 1;
+      topWidth.value = MARK_WIDTH;
+      lowerWidth.value = LOWER_WIDTH;
       topOpacity.value = 0;
       lowerOpacity.value = 0;
       dotOpacity.value = 0;
-      setAssemblyComplete(false);
-      return;
-    }
-
-    if (!enabled) {
-      handoffOpacity.value = 1;
-      topOpacity.value = 0;
-      lowerOpacity.value = 0;
-      dotOpacity.value = 0;
-      setAssemblyComplete(true);
+      wordY.value = 0;
+      wordOpacity.value = 0;
+      setAssemblyComplete(resolved);
       return;
     }
 
     setAssemblyComplete(false);
     handoffOpacity.value = 1;
-    topX.value = -18;
+    topWidth.value = 0;
+    lowerWidth.value = 0;
     topOpacity.value = 0;
-    lowerY.value = 18;
     lowerOpacity.value = 0;
-    dotScale.value = 0.25;
+    dotScale.value = 0;
     dotOpacity.value = 0;
+    wordY.value = WORD_RISE;
+    wordOpacity.value = 0;
 
     // The first short hold guarantees iOS paints one matching handoff frame.
     handoffOpacity.value = withAppSequence(
       withAppTiming(1, { duration: HANDOFF_HOLD }),
       withAppTiming(0, { duration: HANDOFF_FADE, easing: easings.exit }),
     );
-    // Travel is deliberately longer than the other two pieces and runs on the
-    // decelerate curve: it starts while the raster is still ~a third visible,
-    // so most of its distance has to remain unspent until that has cleared.
-    topX.value = withAppSequence(
-      withAppTiming(-18, { duration: TOP_START }),
-      withAppTiming(0, { duration: TOP_TRAVEL, easing: easings.screen }),
-    );
-    topOpacity.value = withAppSequence(
-      withAppTiming(0, { duration: TOP_START }),
-      withAppTiming(1, { duration: 200, easing: easings.standard }),
-    );
-    lowerY.value = withAppSequence(
-      withAppTiming(18, { duration: LOWER_START }),
-      withAppTiming(0, { duration: LOWER_TRAVEL, easing: easings.standard }),
-    );
-    lowerOpacity.value = withAppSequence(
-      withAppTiming(0, { duration: LOWER_START }),
-      withAppTiming(1, { duration: 170, easing: easings.standard }),
-    );
+    const draw = (width: typeof topWidth, opacity: typeof topOpacity, start: number, to: number) => {
+      width.value = withAppSequence(
+        withAppTiming(0, { duration: start }),
+        withAppTiming(to, { duration: BAR_DRAW, easing: easings.tear }),
+      );
+      opacity.value = withAppSequence(
+        withAppTiming(0, { duration: start }),
+        withAppTiming(1, { duration: 1 }),
+      );
+    };
+    draw(topWidth, topOpacity, TIMELINE.top.start, MARK_WIDTH);
+    draw(lowerWidth, lowerOpacity, TIMELINE.lower.start, LOWER_WIDTH);
     dotOpacity.value = withAppSequence(
-      withAppTiming(0, { duration: DOT_START }),
-      withAppTiming(1, { duration: 130, easing: easings.standard }),
+      withAppTiming(0, { duration: TIMELINE.dot.start }),
+      withAppTiming(1, { duration: 80 }),
     );
     dotScale.value = withAppSequence(
-      withAppTiming(0.25, { duration: DOT_START }),
-      withAppSpring(1, springs.snap),
+      withAppTiming(0, { duration: TIMELINE.dot.start }),
+      withAppSpring(1, springs.dotPop),
+    );
+    wordOpacity.value = withAppSequence(
+      withAppTiming(0, { duration: TIMELINE.word.start }),
+      withAppTiming(1, { duration: WORD_DURATION, easing: easings.standard }),
+    );
+    wordY.value = withAppSequence(
+      withAppTiming(WORD_RISE, { duration: TIMELINE.word.start }),
+      withAppTiming(0, { duration: WORD_DURATION, easing: easings.standard }),
     );
 
     const timer = setTimeout(() => setAssemblyComplete(true), ASSEMBLY_DURATION);
@@ -212,15 +208,19 @@ export function LoadingScreen({ ready, onFinished }: LoadingScreenProps) {
   const handoffStyle = useAnimatedStyle(() => ({ opacity: handoffOpacity.value }));
   const topStyle = useAnimatedStyle(() => ({
     opacity: topOpacity.value,
-    transform: [{ translateX: topX.value }],
+    width: topWidth.value,
   }));
   const lowerStyle = useAnimatedStyle(() => ({
     opacity: lowerOpacity.value,
-    transform: [{ translateY: lowerY.value }],
+    width: lowerWidth.value,
   }));
   const dotStyle = useAnimatedStyle(() => ({
     opacity: dotOpacity.value,
     transform: [{ scale: dotScale.value }],
+  }));
+  const wordStyle = useAnimatedStyle(() => ({
+    opacity: wordOpacity.value,
+    transform: [{ translateY: wordY.value }],
   }));
 
   return (
@@ -240,19 +240,23 @@ export function LoadingScreen({ ready, onFinished }: LoadingScreenProps) {
         />
         <View style={styles.mark} accessibilityElementsHidden>
           <Animated.View
+            testID="logo-bar-top"
             style={[styles.topBar, { backgroundColor: colors.positive }, topStyle]}
           />
           <Animated.View
-            style={[
-              styles.lowerBar,
-              { backgroundColor: colors.brandSecondary },
-              lowerStyle,
-            ]}
+            testID="logo-bar-lower"
+            style={[styles.lowerBar, { backgroundColor: colors.brandSecondary }, lowerStyle]}
           />
           <Animated.View
+            testID="logo-dot"
             style={[styles.dot, { backgroundColor: colors.positive }, dotStyle]}
           />
         </View>
+        <Animated.View style={[styles.word, wordStyle]} accessibilityElementsHidden>
+          <Txt testID="logo-wordmark" variant="screenTitle" style={{ color: colors.ink }}>
+            {WORDMARK}
+          </Txt>
+        </Animated.View>
       </View>
     </Animated.View>
   );
@@ -292,7 +296,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     top: 0,
-    width: MARK_WIDTH,
     height: BAR_HEIGHT,
     borderRadius: BAR_HEIGHT / 2,
   },
@@ -300,7 +303,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     top: LOWER_TOP,
-    width: LOWER_WIDTH,
     height: BAR_HEIGHT,
     borderRadius: BAR_HEIGHT / 2,
   },
@@ -311,5 +313,13 @@ const styles = StyleSheet.create({
     width: DOT_SIZE,
     height: DOT_SIZE,
     borderRadius: DOT_SIZE / 2,
+  },
+  /** Below the mark, outside its box, so the mark stays centred on the raster. */
+  word: {
+    position: 'absolute',
+    top: (NATIVE_IMAGE_SIZE + MARK_HEIGHT) / 2 + WORD_GAP,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
   },
 });
