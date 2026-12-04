@@ -135,3 +135,15 @@ export {
   SAMPLE_SELECTED_DAY,
   type SampleLedger,
 } from './sampleData';
+export {
+  DEFAULT_MOMENTS,
+  FIRST_ENTRY_KEY,
+  STREAK_DAYS,
+  detectOpenMilestones,
+  detectSaveMilestones,
+  monthKey,
+  normalizeMoments,
+  streakEndingOn,
+  type Milestone,
+  type MomentsState,
+} from './milestones';

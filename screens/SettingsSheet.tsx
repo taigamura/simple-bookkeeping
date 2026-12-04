@@ -597,6 +597,23 @@ function RepeatsLink({ count, onPress }: { count: number; onPress: () => void })
  * screenshots (#79), the conditional unreadable-backup recovery row (#28), and
  * the Delete all data action (#67). Premium/ads stripped for v1 (#23).
  */
+/**
+ * "NEW" on the Import/Export rows for the 1.2.0 switch push (PRD I-E). A
+ * release constant on purpose: turn it off for the next version.
+ */
+export const SHOW_NEW_DATA_BADGES = true;
+
+function NewBadge() {
+  const { colors } = useTheme();
+  return (
+    <View testID="new-badge" style={[styles.newBadge, { backgroundColor: colors.positive }]}>
+      <Txt variant="microLabel" tone="onPositive" style={styles.newBadgeText}>
+        {strings.moments.newBadge}
+      </Txt>
+    </View>
+  );
+}
+
 function DataActions({
   onExportData,
   onImportData,
@@ -634,6 +651,7 @@ function DataActions({
           <Txt variant="listItem" tone="ink">
             {strings.settings.exportData}
           </Txt>
+          {SHOW_NEW_DATA_BADGES && <NewBadge />}
         </Pressable>
 
         <Pressable
@@ -645,6 +663,7 @@ function DataActions({
           <Txt variant="listItem" tone="ink">
             {strings.settings.importData}
           </Txt>
+          {SHOW_NEW_DATA_BADGES && <NewBadge />}
         </Pressable>
       </Section>
 
@@ -771,6 +790,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // Pinned to the row's right edge, vertically centred; the label stays centred.
+  newBadge: {
+    position: 'absolute',
+    right: 12,
+    top: 14,
+    height: 18,
+    paddingHorizontal: 7,
+    borderRadius: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  newBadgeText: { fontSize: 9, letterSpacing: 1 },
   linkRow: {
     flexDirection: 'row',
     alignItems: 'center',

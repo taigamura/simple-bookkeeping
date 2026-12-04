@@ -29,6 +29,8 @@ import {
   activeRecurrences,
   clampDay,
   deleteLedgerItem,
+  detectOpenMilestones,
+  detectSaveMilestones,
   entriesForMonth,
   entriesThrough,
   moneyforwardMeImportAdapter,
@@ -51,6 +53,8 @@ import {
   type WeekendShift,
   type YM,
   type ImportSkipTally,
+  type Ledger,
+  type Milestone,
 } from '../domain';
 import { buildFacts, buildHandoffPrompt, buildSiriSnapshot } from '../ai';
 import { useOnDeviceAi } from '../ai/AiProvider';
@@ -60,7 +64,7 @@ import { detectLanguage, strings } from '../i18n';
 import { entrySaved } from '../platform/haptics';
 import { noteEntrySaved } from '../platform/reviewPrompt';
 import { shareTextFile } from '../platform/shareFile';
-import { useToday } from '../platform/useToday';
+import { useForegroundAfter, useToday } from '../platform/useToday';
 import { AskSheet } from '../screens/AskSheet';
 import { BudgetsSheet } from '../screens/BudgetsSheet';
 import { CalendarScreen } from '../screens/CalendarScreen';
@@ -68,9 +72,12 @@ import { EntrySheet } from '../screens/EntrySheet';
 import { RepeatsSheet } from '../screens/RepeatsSheet';
 import { SettingsSheet } from '../screens/SettingsSheet';
 import { SummaryScreen } from '../screens/SummaryScreen';
+import { SwitchSheet } from '../screens/SwitchSheet';
 import { parseBackup, serializeBackup, type AppState, type UseStore } from '../store';
 import { easings, metrics, useMotion, useTheme, withAppDelay, withAppTiming } from '../theme';
 import { SaveWave } from '../ui';
+import type { TodayGlide } from '../ui/CalendarGrid';
+import { MilestoneCard } from '../ui/MilestoneCard';
 import { AppShell } from './AppShell';
 import { BottomSheet, SHEET_ANIMATION_DURATION } from './BottomSheet';
 import { ACCESSORY_RESERVE, NATIVE_ACCESSORY_CLEARANCE, OrbAccessory } from './OrbAccessory';
@@ -231,6 +238,8 @@ function chooseRecurringSave(onOne: () => void, onFuture: () => void) {
 // opacity at 0 while the outgoing one clears, so the two never both sit at half
 // opacity over the background — that cross-dissolve is what makes a shared-axis
 // swap read as muddy rather than as one thing replacing another.
+/** Open-time milestones wait out the launch overlay (L-A: ≤1 s) so the bounce is seen. */
+const OPEN_MOMENT_DELAY_MS = 1200;
 const TAB_TRAVEL = 40;
 const TAB_TRANSITION_DURATION = 320;
 const TAB_ENTER_FADE_DELAY = 90;
@@ -467,6 +476,90 @@ function Shell({
     });
   const [selectedDay, setSelectedDay] = useState(today.getDate());
 
+  // ── 1.2.0 moments (PRD suito-1.2: T-C, M-B, I-E) ──────────────────────────
+  // T-C: back from ≥5 min in the background → today's month, today selected.
+  // The selection ring glides from the old day's cell (`todayGlide`); the
+  // Entry sheets are left alone (their date comes from the cursor).
+  const [todayGlide, setTodayGlide] = useState<TodayGlide | null>(null);
+  const placeRef = useRef({ cursor, selectedDay, sheet });
+  placeRef.current = { cursor, selectedDay, sheet };
+  useForegroundAfter(() => {
+    const place = placeRef.current;
+    if (place.sheet === 'entry' || place.sheet === 'repeat-entry') return;
+    const now = new Date();
+    const t = { y: now.getFullYear(), m: now.getMonth(), day: now.getDate() };
+    if (place.cursor.y === t.y && place.cursor.m === t.m && place.selectedDay === t.day) return;
+    setTodayGlide((prev) => ({ fromDay: place.selectedDay, nonce: (prev?.nonce ?? 0) + 1, at: Date.now() }));
+    setCursor({ y: t.y, m: t.m });
+    setSelectedDay(t.day);
+  });
+
+  // `update` merges top-level keys, so two moments patches in one tick would
+  // each spread the same stale `state.moments` and the second would undo the
+  // first. Patch through a ref that always holds the latest value instead.
+  const momentsRef = useRef(state.moments);
+  momentsRef.current = state.moments;
+  const patchMoments = (fn: (m: AppState['moments']) => AppState['moments']) => {
+    momentsRef.current = fn(momentsRef.current);
+    update({ moments: momentsRef.current });
+  };
+  const markSeen = (earned: Milestone[]) =>
+    patchMoments((m) => ({ ...m, seen: [...m.seen, ...earned.map((e) => e.key)] }));
+
+  // M-B: milestones queue here and play one at a time, never over a sheet.
+  // Seen keys persist the moment a milestone is earned, so it fires once.
+  const [milestones, setMilestones] = useState<Milestone[]>([]);
+  const milestoneTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (milestoneTimer.current !== null) clearTimeout(milestoneTimer.current);
+    },
+    [],
+  );
+  const celebrate = (earned: Milestone[], delayMs: number) => {
+    if (earned.length === 0) return;
+    if (milestoneTimer.current !== null) clearTimeout(milestoneTimer.current);
+    milestoneTimer.current = setTimeout(() => {
+      milestoneTimer.current = null;
+      setMilestones((queue) => [...queue, ...earned]);
+    }, delayMs);
+  };
+  // A save just replaced `before` with `after`: anything earned? Played once
+  // the Entry sheet has slid away.
+  const celebrateSave = (before: Ledger, after: Ledger) => {
+    const earned = detectSaveMilestones({ before, after, today: todayDate, seen: momentsRef.current.seen });
+    if (earned.length === 0) return;
+    markSeen(earned);
+    celebrate(earned, SHEET_ANIMATION_DURATION + 80);
+  };
+  // First open of a new month: record the month; maybe last month closed under
+  // budget. Waits out the launch overlay (≤1 s) so the bounce is seen.
+  useEffect(() => {
+    const { milestones: earned, lastOpenMonth } = detectOpenMilestones({
+      ledger,
+      today: todayDate,
+      lastOpenMonth: momentsRef.current.lastOpenMonth,
+      budgetMode: state.budgetMode,
+      budgets: state.budgets,
+      totalBudget: state.totalBudget,
+      seen: momentsRef.current.seen,
+    });
+    if (lastOpenMonth === momentsRef.current.lastOpenMonth && earned.length === 0) return;
+    patchMoments((m) => ({ ...m, lastOpenMonth, seen: [...m.seen, ...earned.map((e) => e.key)] }));
+    celebrate(earned, OPEN_MOMENT_DELAY_MS);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [todayDate.y, todayDate.m]);
+
+  // I-E: "Switch in 30 seconds", once, on first launch with an empty ledger.
+  // Marked seen as it is shown, so it never comes back whichever way it closes.
+  useEffect(() => {
+    if (state.moments.switchSheetSeen) return;
+    if (state.entries.length > 0 || state.recurrenceRules.length > 0) return;
+    patchMoments((m) => ({ ...m, switchSheetSeen: true }));
+    setSheet('switch');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const symbol = state.currency.symbol;
   const ledger = { entries: state.entries, recurrenceRules: state.recurrenceRules };
   const activeRepeats = useMemo(
@@ -593,6 +686,7 @@ function Shell({
     }
     entrySaved();
     void noteEntrySaved();
+    celebrateSave(ledger, next);
     setSaveWaveNonce((nonce) => nonce + 1);
     update({
       ...next,
@@ -633,7 +727,7 @@ function Shell({
         m: now.getMonth(),
         day: now.getDate(),
       });
-      await shareTextFile('kaji-export.csv', serializeZaimCsv(entries));
+      await shareTextFile('suito-export.csv', serializeZaimCsv(entries));
     } catch {
       notify(strings.zaim.exportFailedTitle, strings.zaim.exportFailedMessage);
     }
@@ -846,6 +940,7 @@ function Shell({
       const next = saveLedgerItem(ledger, draft, weekendShift, editing ?? undefined, scope);
       if (next === ledger) return;
       entrySaved();
+      celebrateSave(ledger, next);
       // A new entry (not an edit) may be the moment to ask for a rating.
       if (editing == null && sheet === 'entry') void noteEntrySaved();
       setSaveWaveNonce((nonce) => nonce + 1);
@@ -1018,6 +1113,7 @@ function Shell({
           update({ calendarView: state.calendarView === 'dots' ? 'numbers' : 'dots' })
         }
         onSelectDay={setSelectedDay}
+        todayGlide={todayGlide}
         onEditEntry={(entry) => {
           setRepeatPresetFor(null);
           openEdit(entry);
@@ -1254,9 +1350,27 @@ function Shell({
             ScrollContainer={BottomSheetScrollView}
             />
           }
+          switchSheet={
+            <SwitchSheet
+              onChooseFile={() => {
+                closeSheet();
+                void importData();
+              }}
+              onStartFresh={closeSheet}
+              ScrollContainer={BottomSheetScrollView}
+            />
+          }
         />
       </BottomSheet>
       <SaveWave nonce={saveWaveNonce} color={colors.positive} testID="save-wave-overlay" />
+      {sheet === null && milestones.length > 0 && (
+        <MilestoneCard
+          key={milestones[0].key}
+          milestone={milestones[0]}
+          symbol={symbol}
+          onDismiss={() => setMilestones((queue) => queue.slice(1))}
+        />
+      )}
     </View>
   );
 }
@@ -1273,6 +1387,7 @@ function SheetBody({
   budgets,
   repeats,
   ask,
+  switchSheet,
 }: {
   sheet: Sheet | null;
   entry: React.ReactNode;
@@ -1280,6 +1395,7 @@ function SheetBody({
   ask: React.ReactNode;
   budgets: React.ReactNode;
   repeats: React.ReactNode;
+  switchSheet: React.ReactNode;
 }) {
   // BottomSheetView measures its direct child on native. A Fragment can
   // flatten into a changing child list while the modal is swapping sheets;
@@ -1297,7 +1413,9 @@ function SheetBody({
             ? repeats
             : sheet === 'ask'
               ? ask
-              : null;
+              : sheet === 'switch'
+                ? switchSheet
+                : null;
 
   return (
     <View testID="sheet-body" style={styles.sheetBody}>

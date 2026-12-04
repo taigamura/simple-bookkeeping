@@ -19,7 +19,7 @@ import {
   type Transaction,
   type YM,
 } from '../domain';
-import { CalendarGrid } from './CalendarGrid';
+import { CalendarGrid, type TodayGlide } from './CalendarGrid';
 import { PeriodPager, buildPeriodWindow, pageIndex } from './PeriodPager';
 
 export { pageIndex };
@@ -46,6 +46,8 @@ interface MonthPagerProps {
   pulseM?: number;
   pulseDay?: number;
   pulseNonce?: number;
+  /** Return-to-today ring glide (T-C); only the cursor month plays it. */
+  glide?: TodayGlide | null;
   onSelectDay: (day: number) => void;
   /** Commit the absolute month the pager settled on. */
   onMonthChange: (ym: YM) => void;
@@ -64,6 +66,7 @@ export function MonthPager({
   pulseM,
   pulseDay,
   pulseNonce,
+  glide,
   onSelectDay,
   onMonthChange,
 }: MonthPagerProps) {
@@ -93,6 +96,7 @@ export function MonthPager({
             view={view}
             pulseDay={isPulseMonth ? pulseDay : undefined}
             pulseNonce={isPulseMonth ? pulseNonce : undefined}
+            glide={isCursor ? glide : undefined}
             onSelectDay={isCursor ? onSelectDay : () => {}}
           />
         );

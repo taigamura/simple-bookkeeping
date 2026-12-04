@@ -49,9 +49,23 @@ import {
 } from '../domain';
 import { strings } from '../i18n';
 import { shareTextFile } from '../platform/shareFile';
-import { DEFAULT_STATE } from '../store/schema';
+import { DEFAULT_STATE as SCHEMA_DEFAULT_STATE } from '../store/schema';
+
 import { ThemeProvider } from '../theme';
 import { Root } from './Root';
+
+// 1.2.0 moments already settled (switch sheet seen, first entry celebrated,
+// this month's open recorded), so these tests see the app exactly as before.
+// The moments themselves are covered in Root.moments.test.tsx.
+const NOW = new Date();
+const DEFAULT_STATE = {
+  ...SCHEMA_DEFAULT_STATE,
+  moments: {
+    switchSheetSeen: true,
+    seen: ['first-entry'],
+    lastOpenMonth: `${NOW.getFullYear()}-${String(NOW.getMonth() + 1).padStart(2, '0')}`,
+  },
+};
 
 describe('Root unified sheet host (#60)', () => {
   it('renders successfully with default state', () => {
@@ -949,7 +963,7 @@ describe('Root CSV backup flow (#75)', () => {
 
     await waitFor(() => expect(shareTextFile).toHaveBeenCalled());
     const [filename, csv] = (shareTextFile as jest.Mock).mock.calls[0];
-    expect(filename).toBe('kaji-export.csv');
+    expect(filename).toBe('suito-export.csv');
     expect(csv).toBe(serializeZaimCsv(ledger));
   });
 

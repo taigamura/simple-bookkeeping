@@ -199,6 +199,34 @@ describe('createStore', () => {
     expect(loaded.summaryGranularity).toBe('monthly');
   });
 
+  it('1.2.0 moments: older blobs load with the default; values round-trip; junk is repaired, never rejected', async () => {
+    const { moments: _moments, ...legacyState } = stateWith({ entries: [sampleEntry] });
+    const legacy = createStore(
+      createMemoryPersistence(JSON.stringify({ version: SCHEMA_VERSION, state: legacyState })),
+    );
+    const loaded = await legacy.load();
+    expect(loaded.moments).toEqual({ switchSheetSeen: false, seen: [], lastOpenMonth: null });
+    expect(loaded.entries).toEqual([sampleEntry]);
+
+    const moments = { switchSheetSeen: true, seen: ['first-entry'], lastOpenMonth: '2026-12' };
+    const roundTrip = createStore(createMemoryPersistence());
+    await roundTrip.save(stateWith({ moments }));
+    expect((await roundTrip.load()).moments).toEqual(moments);
+
+    const junk = createStore(
+      createMemoryPersistence(
+        JSON.stringify({
+          version: SCHEMA_VERSION,
+          state: { ...stateWith({ entries: [sampleEntry] }), moments: { seen: 'nope', switchSheetSeen: 1 } },
+        }),
+      ),
+    );
+    const repaired = await junk.load();
+    expect(repaired.entries).toEqual([sampleEntry]);
+    expect(repaired.moments).toEqual({ switchSheetSeen: false, seen: [], lastOpenMonth: null });
+    expect(junk.wasLastLoadCorrupt()).toBe(false);
+  });
+
   it('round-trips a chosen summary granularity', async () => {
     const blob = JSON.stringify({
       version: SCHEMA_VERSION,
