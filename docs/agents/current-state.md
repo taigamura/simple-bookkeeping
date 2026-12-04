@@ -108,9 +108,10 @@ _Last updated: 2026-12-04 (1.2.0 build 78 on TestFlight)_
 
 ## Open items
 
+- App Privacy published 2026-12-04 (ads data, not linked, no tracking; `docs/app-privacy.md`); privacy policy updated. AdMob app `~6208124505` added; verification waits for the 1.2.0 listing push (marketing URL).
+
 - app-ads.txt: set ASC marketing URL to https://taigamura.github.io/simple-bookkeeping/
   so AdMob can verify; file already live at taigamura.github.io/app-ads.txt.
-  Also update App Privacy (ads data) before 1.2.0 ships (ADR-0009). Device-check banner placement over the native bar +
   orb strip and the Remove ads StoreKit flow (sandbox) on TestFlight.
 - **1.2.0 device checklist (TestFlight):** sink shadows (boxShadow, new arch),
   tear clip, number roll + float in week 1, confetti perf, back-to-today after
