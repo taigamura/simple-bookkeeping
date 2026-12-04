@@ -80,3 +80,67 @@ test('one operand shows no chain and no preview; = collapses the chain to the to
   // The CTA saves the evaluated total.
   await expect(entry.getByLabel('Add expense', { exact: true })).toBeEnabled();
 });
+
+/**
+ * Device feedback (build 78, 2026-12-04): the hero's glyph tops/bottoms were
+ * clipped on iPhone by a line box tighter than the font (1.08em / 0.95em).
+ * The text's content area (ascent + descent, measured with a Range) must sit
+ * inside the hero's own box, nothing scrolls inside the hero or its stack,
+ * and the hero never overlaps the chain or preview rows.
+ */
+async function heroFit(page: Page) {
+  return sheet(page, 'entry-sheet')
+    .getByTestId('entry-hero')
+    .evaluate((hero) => {
+      const range = document.createRange();
+      range.selectNodeContents(hero);
+      const ink = range.getBoundingClientRect();
+      const box = hero.getBoundingClientRect();
+      const stack = hero.closest('[data-testid="entry-amount"]')!;
+      const rows = [...stack.children].map((c) => c.getBoundingClientRect());
+      return {
+        inkTop: ink.top - box.top,
+        inkBottom: box.bottom - ink.bottom,
+        inkLeft: ink.left - box.left,
+        inkRight: box.right - ink.right,
+        heroOverflowY: hero.scrollHeight - hero.clientHeight,
+        heroOverflowX: hero.scrollWidth - hero.clientWidth,
+        parentOverflow: hero.parentElement!.scrollHeight - hero.parentElement!.clientHeight,
+        stackOverflow: stack.scrollHeight - stack.clientHeight,
+        chainBottom: rows[0].bottom,
+        heroTop: box.top,
+        heroBottom: box.bottom,
+        previewTop: rows[2].top,
+        fontSize: parseFloat(getComputedStyle(hero).fontSize),
+        lineHeight: parseFloat(getComputedStyle(hero).lineHeight),
+      };
+    });
+}
+
+for (const { keys, hero, preview } of [
+  { keys: ['1', '0', '0', '0', 'Add', '5', '2', '2'], hero: '¥522', preview: '= ¥1,522' },
+  { keys: ['2', '0', '0', '0'], hero: '¥2,000', preview: null },
+  { keys: ['1', '2', '3', '4', '5', '6', '7', '8', '9'], hero: '¥123,456,789', preview: null },
+]) {
+  test(`the hero's glyphs sit fully inside its box: ${hero}${preview ? ` ${preview}` : ''}`, async ({ page }) => {
+    const entry = await openEntry(page);
+    await press(page, keys);
+    await expect(entry.getByTestId('entry-hero')).toHaveText(hero);
+    if (preview) await expect(entry.getByTestId('entry-preview')).toHaveText(preview);
+    await expect(async () => {
+      const f = await heroFit(page);
+      expect(f.lineHeight / f.fontSize, 'line box ≥ 1.2em').toBeGreaterThanOrEqual(1.2);
+      expect(f.inkTop, 'glyph top inside the hero box').toBeGreaterThanOrEqual(-0.5);
+      expect(f.inkBottom, 'glyph bottom inside the hero box').toBeGreaterThanOrEqual(-0.5);
+      expect(f.inkLeft).toBeGreaterThanOrEqual(-0.5);
+      expect(f.inkRight).toBeGreaterThanOrEqual(-0.5);
+      expect(f.heroOverflowY).toBeLessThanOrEqual(0);
+      expect(f.heroOverflowX, 'not truncated').toBeLessThanOrEqual(0);
+      expect(f.parentOverflow).toBeLessThanOrEqual(0);
+      expect(f.stackOverflow).toBeLessThanOrEqual(0);
+      expect(f.heroTop, 'hero clear of the chain row').toBeGreaterThanOrEqual(f.chainBottom - 0.5);
+      expect(f.heroBottom, 'hero clear of the preview row').toBeLessThanOrEqual(f.previewTop + 0.5);
+    }).toPass({ timeout: 5_000 });
+    if (preview) await expectStacked(page);
+  });
+}

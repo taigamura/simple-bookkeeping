@@ -20,7 +20,7 @@
  *
  * Web and Android keep the custom `TabBar` (Root picks via `NATIVE_TABS`).
  */
-import React, { useEffect, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import TabView, { useBottomTabBarHeight } from 'react-native-bottom-tabs';
 
@@ -38,9 +38,6 @@ interface NativeTabHostProps {
   render: (tab: Tab) => React.ReactNode;
   /** Bottom accessory content (iOS 26+); see the note above. */
   renderAccessory?: (props: { placement: 'inline' | 'expanded' | 'none' }) => React.ReactNode;
-  /** Reports the system bar's height (only knowable inside the TabView), so
-   *  Root can dock the banner ad above it (ADR-0009). */
-  onBarHeight?: (height: number) => void;
 }
 
 const ROUTES = [
@@ -63,14 +60,7 @@ const ROUTES = [
   },
 ];
 
-export function NativeTabHost({
-  tab,
-  onSelect,
-  onAdd,
-  render,
-  renderAccessory,
-  onBarHeight,
-}: NativeTabHostProps) {
+export function NativeTabHost({ tab, onSelect, onAdd, render, renderAccessory }: NativeTabHostProps) {
   const { colors } = useTheme();
   const navigationState = useMemo(
     () => ({ index: tab === 'summary' ? 1 : 0, routes: ROUTES }),
@@ -86,7 +76,7 @@ export function NativeTabHost({
         else if (key) onSelect(key);
       }}
       renderScene={({ route }) =>
-        route.key === 'add' ? null : <Scene onBarHeight={onBarHeight}>{render(route.key as Tab)}</Scene>
+        route.key === 'add' ? null : <Scene>{render(route.key as Tab)}</Scene>
       }
       tabBarActiveTintColor={colors.positive}
       hapticFeedbackEnabled
@@ -96,17 +86,8 @@ export function NativeTabHost({
 }
 
 /** A tab body, kept clear of the bar so no content hides behind it. */
-function Scene({
-  children,
-  onBarHeight,
-}: {
-  children: React.ReactNode;
-  onBarHeight?: (height: number) => void;
-}) {
+function Scene({ children }: { children: React.ReactNode }) {
   const barHeight = useBottomTabBarHeight();
-  useEffect(() => {
-    onBarHeight?.(barHeight);
-  }, [barHeight, onBarHeight]);
   return <View style={[styles.scene, { paddingBottom: barHeight }]}>{children}</View>;
 }
 

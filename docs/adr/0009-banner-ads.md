@@ -1,7 +1,7 @@
 # ADR-0009 — Banner ads + a one-time "Remove ads"
 
-- **Status:** accepted (2026-12-04), ships in 1.2.0; native placement awaits
-  on-device verification
+- **Status:** accepted (2026-12-04), ships in 1.2.0; placement amended
+  2026-12-04 (top, not bottom) after the build-78 device check
 - **Ported from:** Kanpai (`src/ads/*`, `src/iap/*`), same library majors
   (`react-native-google-mobile-ads` 16, `react-native-iap` 16)
 
@@ -12,17 +12,14 @@ way to turn it off, without making first launch or the sheets worse.
 
 ## Decision
 
-- **One fixed banner above the tab bar, on both tabs.** Standard 320×50,
-  centred, docked once in Root (`bannerDock`, outside the tab layers so it
-  doesn't ride the tab swap).
-  - iOS: above the system `UITabBar` and its bottom-accessory orb strip. The
-    bar height comes from `useBottomTabBarHeight` inside the native scenes
-    (`NativeTabHost` `onBarHeight`); the strip adds
-    `NATIVE_ACCESSORY_CLEARANCE` (56, still an estimate).
-  - Web/Android: above the custom bar's orb card, or the bar itself.
-  - Tab bodies reserve the band (50 + 8pt gap, on top of an 8pt gap below)
-    from launch so arming the ad doesn't shove content; a no-fill collapses it
-    for the session.
+- **One fixed banner at the top, on both tabs** (amended 2026-12-04, see
+  below). Standard 320×50, centred, docked once in Root (`bannerDock`,
+  outside the tab layers so it doesn't ride the tab swap), 4pt under the
+  safe-area top (native: the `SafeAreaView` edge; web: the phone frame top),
+  above each screen's header.
+  - Tab bodies reserve the band (4 + 50) from launch as top padding so arming
+    the ad doesn't shove content; the screens' own 12pt top padding is the gap
+    under it. A no-fill collapses it for the session.
   - Never over a sheet: the dock is `display: none` while any sheet is open
     (kept mounted so the ad isn't re-requested per sheet).
 - **Quiet first launch.** Nothing loads, SDK init included, until the app has
@@ -61,6 +58,17 @@ way to turn it off, without making first launch or the sheets worse.
   URL must point at the app-ads.txt host so AdMob can verify.
 - The e2e suite's default storage owns Remove ads (`e2e/seed.ts`) so older
   specs keep their geometry; only `ads.spec.ts` shows the banner.
-- Device-only: the real banner fill, its position against the iOS 26 bar and
-  accessory (incl. the minimized/inline bar), the StoreKit sheet, Ask to Buy,
-  Family Sharing.
+- Device-only: the real banner fill, its position under the status bar /
+  Dynamic Island, the StoreKit sheet, Ask to Buy, Family Sharing.
+
+## Amendment (2026-12-04): banner at the top, after a device check
+
+Build 78 on an iPhone: the banner docked above the system tab bar and the
+orb accessory strip felt intrusive, stacked right where the thumb works. It
+moved to the top of both tabs, under the safe area and above the screen
+header. The bottom clearance added for it is gone (the iOS scenes pad only
+the bar and the orb strip again, so `NativeTabHost`'s `onBarHeight` and the
+`NATIVE_ACCESSORY_CLEARANCE`-based banner offset were removed); the bodies pad
+the top band instead. Same hide rules and still exactly one banner. Pinned by
+`e2e/ads.spec.ts` (banner under the frame top, above the header, nothing
+overlapping it, scrolled or not, far from the bar).

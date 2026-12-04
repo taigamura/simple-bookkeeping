@@ -105,3 +105,14 @@ factor, and the factor only ever decreases while the sheet is open. Floors
 lowered: keys 40pt (they are ~85pt wide), option rows 36pt; the redundant
 Expense/Income caption hides below 0.8. Safe-area insets are read from
 `SafeAreaInsetsContext` when present. Pinned by `e2e/entry-fit.spec.ts`.
+
+## Amendment (2026-12-04): the hero keeps its full line box
+
+Build 78 on an iPhone: the hero amount's ¥/digit/comma tops and bottoms were
+clipped by a line box trimmed below the font's own (1.08em, 0.95em when
+compact). The hero now always uses JetBrains Mono's full box (1.32em) and is
+18% smaller instead (`heroAmountSize` 54/48/38, was 66/58/46); on the
+tightest forms it eases a further ×0.85 toward the 0.5 floor, so the fit loop
+still converges. Pinned by `e2e/keypad-chain.spec.ts` (text content area
+inside the hero box, no overflow, clear of the chain/preview rows) and
+`e2e/entry-fit.spec.ts`.

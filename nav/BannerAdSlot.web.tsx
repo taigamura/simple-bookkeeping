@@ -1,7 +1,7 @@
 /**
  * Web stand-in for the AdMob banner (ADR-0009). AdMob is native-only; this is
  * a same-size (320×50) placeholder in the same dock, so the e2e suite can pin
- * the banner's geometry (above the bar, clear of content, gone under sheets
+ * the banner's geometry (at the top, clear of content, gone under sheets
  * and after Remove ads) on the exported web build.
  */
 import React from 'react';

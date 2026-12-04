@@ -5,10 +5,10 @@
  * placeholder in the same dock (nav/BannerAdSlot.web.tsx) and buys through a
  * localStorage fake App Store (platform/iap.web.ts, key `suito:iap-mock`).
  * That pins what layout and state can get wrong:
- *  - one banner, centred, directly above the tab bar (or the orb card), on
- *    both tabs, never overlapping either;
- *  - nothing hides behind it: the last day-list row and the Summary's bottom
- *    sit fully above it when scrolled to the end;
+ *  - one banner, centred, at the TOP of both tabs (amended 2026-12-04): just
+ *    under the safe-area top, above each screen's header, far from the bar;
+ *  - nothing hides behind it: no visible element overlaps it (header, month
+ *    pager, grid, Summary scroll, scrolled or not);
  *  - it is absent while any sheet is open, and on first launch until the
  *    switch sheet is dismissed;
  *  - Remove ads hides it at once and for good (reload); Restore and the
@@ -81,23 +81,6 @@ async function box(locator: Locator) {
   return (await locator.boundingBox())!;
 }
 
-/** Banner is centred over the bar, fully on screen, and directly above `below`. */
-async function expectDockedAbove(page: Page, below: Locator, label: string) {
-  await expect(banner(page)).toBeVisible();
-  const b = await box(banner(page));
-  const bar = await box(page.getByTestId('tab-bar'));
-  const under = await box(below);
-  const viewport = page.viewportSize()!;
-  expect(b.width, 'standard 320pt banner').toBeCloseTo(320, 0);
-  expect(b.height, 'standard 50pt banner').toBeCloseTo(50, 0);
-  expect(Math.abs(b.x + b.width / 2 - (bar.x + bar.width / 2)), 'centred on the bar').toBeLessThan(TOL);
-  expect(b.x).toBeGreaterThanOrEqual(0);
-  expect(b.x + b.width).toBeLessThanOrEqual(viewport.width);
-  const gap = under.y - (b.y + b.height);
-  expect(gap, `banner does not overlap the ${label}`).toBeGreaterThanOrEqual(-0.5);
-  expect(gap, `banner sits directly above the ${label}`).toBeLessThanOrEqual(16);
-}
-
 /** Scroll a RNW ScrollView to its end. */
 async function scrollToEnd(locator: Locator) {
   await locator.evaluate((el) => {
@@ -106,36 +89,90 @@ async function scrollToEnd(locator: Locator) {
   await locator.page().waitForTimeout(250);
 }
 
-/** The deepest visible box inside `root`. */
-async function lowestChildBottom(root: Locator): Promise<number> {
-  return root.evaluate((el) => {
-    const limit = el.getBoundingClientRect().bottom;
-    let max = Number.NEGATIVE_INFINITY;
-    for (const c of el.querySelectorAll('*')) {
-      if (c.children.length > 0) continue;
-      const r = c.getBoundingClientRect();
-      if (r.height > 0 && r.width > 0 && r.top < limit) max = Math.max(max, r.bottom);
-    }
-    return max;
+/** The web phone frame (its top stands in for the native safe-area top). */
+async function frameBox(page: Page) {
+  return page.evaluate(() => {
+    const el = [...document.querySelectorAll('div')].find((d) => getComputedStyle(d).maxWidth === '402px')!;
+    const r = el.getBoundingClientRect();
+    return { x: r.x, y: r.y, width: r.width, height: r.height };
   });
 }
 
-test('Calendar: one banner directly above the bar; the last day row clears it', async ({ page }) => {
+/**
+ * Banner sits at the top (amended 2026-12-04): 320×50, centred in the frame,
+ * just under the safe-area top, above the screen header (its Settings button,
+ * `header`), and nowhere near the tab bar / orb card at the bottom.
+ */
+async function expectDockedTop(page: Page, header: Locator) {
+  await expect(banner(page)).toBeVisible();
+  await expect(banner(page)).toHaveCount(1);
+  const b = await box(banner(page));
+  const frame = await frameBox(page);
+  const h = await box(header);
+  const bar = await box(page.getByTestId('tab-bar'));
+  expect(b.width, 'standard 320pt banner').toBeCloseTo(320, 0);
+  expect(b.height, 'standard 50pt banner').toBeCloseTo(50, 0);
+  expect(Math.abs(b.x + b.width / 2 - (frame.x + frame.width / 2)), 'centred in the frame').toBeLessThan(TOL);
+  expect(b.y, 'below the safe-area top').toBeGreaterThanOrEqual(frame.y - 0.5);
+  expect(b.y - frame.y, 'directly under the safe-area top').toBeLessThanOrEqual(12);
+  const gap = h.y - (b.y + b.height);
+  expect(gap, 'header sits below the banner').toBeGreaterThanOrEqual(-0.5);
+  expect(gap, 'header sits directly below the banner').toBeLessThanOrEqual(32);
+  expect(b.y + b.height, 'banner is nowhere near the tab bar').toBeLessThan(bar.y - 200);
+}
+
+/** No visible leaf of the app (outside the banner itself) overlaps the banner. */
+async function overlapsBanner(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const dock = document.querySelector('[data-testid="ad-dock"]')!;
+    const b = dock.querySelector('[data-testid="ad-banner"]')!.getBoundingClientRect();
+    const hits: string[] = [];
+    for (const el of document.querySelectorAll('body *')) {
+      if (el.children.length > 0 || dock.contains(el)) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) continue;
+      let hidden = false;
+      for (let n: Element | null = el; n; n = n.parentElement) {
+        const cs = getComputedStyle(n);
+        if (cs.opacity === '0' || cs.visibility === 'hidden' || cs.display === 'none') hidden = true;
+      }
+      if (hidden) continue;
+      // An empty box that wraps the banner whole is a background, not content.
+      const wraps = r.left <= b.left && r.right >= b.right && r.top <= b.top && r.bottom >= b.bottom;
+      if (wraps && !(el.textContent ?? '').trim() && !['svg', 'IMG', 'path'].includes(el.tagName)) continue;
+      // Content scrolled past a scroller's top edge is clipped, not drawn.
+      let clipTop = Number.NEGATIVE_INFINITY;
+      for (let n: Element | null = el.parentElement; n; n = n.parentElement) {
+        const ov = getComputedStyle(n).overflowY;
+        if (ov !== 'visible') clipTop = Math.max(clipTop, n.getBoundingClientRect().top);
+      }
+      const top = Math.max(r.top, clipTop);
+      const ix = Math.min(r.right, b.right) - Math.max(r.left, b.left);
+      const iy = Math.min(r.bottom, b.bottom) - Math.max(top, b.top);
+      if (ix > 0.5 && iy > 0.5) hits.push(`${el.tagName} "${(el.textContent ?? '').slice(0, 20)}" @${r.top}`);
+    }
+    return hits;
+  });
+}
+
+test('Calendar: one banner at the top, above the header; nothing under it, none at the bar', async ({ page }) => {
   await seedWithAds(page, busyMonth());
   await boot(page);
-  await expectDockedAbove(page, page.getByTestId('tab-bar'), 'tab bar');
-  await expect(banner(page)).toHaveCount(1);
-
-  const list = page.getByTestId('day-list');
-  await scrollToEnd(list);
+  await expectDockedTop(page, page.getByLabel('Settings', { exact: true }).first());
   const b = await box(banner(page));
-  expect((await box(list)).y + (await box(list)).height, 'day list ends above the banner').toBeLessThanOrEqual(
-    b.y + 0.5,
-  );
-  const last = page.getByLabel(/^Edit /).last();
-  const lastBox = await box(last);
-  expect(lastBox.y + lastBox.height, 'last row fully above the banner').toBeLessThanOrEqual(b.y + 0.5);
-  expect(await lowestChildBottom(list)).toBeLessThanOrEqual(b.y + 0.5);
+  // The month title, the pager and the grid all sit fully below it.
+  for (const target of [
+    page.getByText('November', { exact: false }).first(),
+    page.getByLabel('Previous month', { exact: true }),
+    page.getByText('S', { exact: true }).first(),
+    page.getByTestId('day-list'),
+  ]) {
+    expect((await box(target)).y, 'below the banner').toBeGreaterThanOrEqual(b.y + b.height - 0.5);
+  }
+  expect(await overlapsBanner(page)).toEqual([]);
+  // Scrolled to the end, rows clip at the list's top edge, never over the banner.
+  await scrollToEnd(page.getByTestId('day-list'));
+  expect(await overlapsBanner(page), 'scrolled rows stay below the banner').toEqual([]);
 
   await page.evaluate(() => {
     const el = document.querySelector('[data-testid="day-list"]');
@@ -145,20 +182,19 @@ test('Calendar: one banner directly above the bar; the last day row clears it', 
   await expect(page).toHaveScreenshot('ads-calendar.png', { maxDiffPixelRatio: 0.01 });
 });
 
-test('Summary: the same banner above the bar; the bottom of Summary clears it', async ({ page }) => {
+test('Summary: the same banner at the top; the header and the scroll start below it', async ({ page }) => {
   await seedWithAds(page, busyMonth());
   await boot(page);
   await page.getByRole('tab', { name: 'Summary', exact: true }).click();
   await page.waitForTimeout(600);
-  await expectDockedAbove(page, page.getByTestId('tab-bar'), 'tab bar');
-  await expect(banner(page)).toHaveCount(1);
-
-  const scroll = page.locator('[data-testid="summary-scroll"]:visible').first();
-  await scrollToEnd(scroll);
+  const settings = page.locator('[aria-label="Settings"]:visible').first();
+  await expectDockedTop(page, settings);
   const b = await box(banner(page));
-  const s = await box(scroll);
-  expect(s.y + s.height, 'Summary scroll ends above the banner').toBeLessThanOrEqual(b.y + 0.5);
-  expect(await lowestChildBottom(scroll), 'Summary bottom fully above the banner').toBeLessThanOrEqual(b.y + 0.5);
+  const scroll = page.locator('[data-testid="summary-scroll"]:visible').first();
+  expect((await box(scroll)).y, 'Summary scroll starts below the banner').toBeGreaterThanOrEqual(b.y + b.height);
+  expect(await overlapsBanner(page)).toEqual([]);
+  await scrollToEnd(scroll);
+  expect(await overlapsBanner(page), 'scrolled content clips below the banner').toEqual([]);
 
   await page.evaluate(() => {
     for (const el of document.querySelectorAll('[data-testid="summary-scroll"]')) el.scrollTop = 0;
@@ -167,18 +203,19 @@ test('Summary: the same banner above the bar; the bottom of Summary clears it', 
   await expect(page).toHaveScreenshot('ads-summary.png', { maxDiffPixelRatio: 0.01 });
 });
 
-test('with the orb card: banner sits directly above the card, on both tabs', async ({ page }) => {
+test('with the orb card: banner stays at the top on both tabs; the card keeps the bottom', async ({ page }) => {
   await seedWithAds(page, busyMonth());
   await boot(page, '?ai=fake');
-  const card = page.locator('[data-testid="ai-orb-dock"]:visible').first();
-  await expectDockedAbove(page, card, 'orb card');
-  const list = page.getByTestId('day-list');
-  await scrollToEnd(list);
-  expect(await lowestChildBottom(list)).toBeLessThanOrEqual((await box(banner(page))).y + 0.5);
+  await expectDockedTop(page, page.getByLabel('Settings', { exact: true }).first());
+  const card = await box(page.locator('[data-testid="ai-orb-dock"]:visible').first());
+  const b = await box(banner(page));
+  expect(card.y, 'orb card far below the banner').toBeGreaterThan(b.y + b.height + 200);
+  expect(await overlapsBanner(page)).toEqual([]);
 
   await page.getByRole('tab', { name: 'Summary', exact: true }).click();
   await page.waitForTimeout(600);
-  await expectDockedAbove(page, page.locator('[data-testid="ai-orb-dock"]:visible').first(), 'orb card');
+  await expectDockedTop(page, page.locator('[aria-label="Settings"]:visible').first());
+  expect(await overlapsBanner(page)).toEqual([]);
 });
 
 test('absent while a sheet is open, back when it closes', async ({ page }) => {
