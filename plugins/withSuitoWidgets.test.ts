@@ -71,7 +71,7 @@ describe('withSuitoWidgets', () => {
   });
 
   it('derives the extension bundle id from the app', () => {
-    expect(plugin.widgetBundleId(appJson)).toBe('com.taigamura.kaji.widgets');
+    expect(plugin.widgetBundleId(appJson)).toBe('com.taigamura.kaji.quick-entry');
     expect(() => plugin.widgetBundleId({ ios: {} })).toThrow();
   });
 
@@ -98,7 +98,7 @@ describe('withSuitoWidgets', () => {
     expect(cfg.extra.eas.build.experimental.ios.appExtensions).toEqual([
       {
         targetName: 'SuitoWidgets',
-        bundleIdentifier: 'com.taigamura.kaji.widgets',
+        bundleIdentifier: 'com.taigamura.kaji.quick-entry',
         entitlements: { 'com.apple.security.application-groups': [plugin.APP_GROUP] },
       },
     ]);
@@ -130,7 +130,7 @@ describe('withSuitoWidgets', () => {
       expect(configs.map((c: { name: string }) => c.name).sort()).toEqual(['Debug', 'Release']);
       for (const c of configs) {
         const s = c.buildSettings;
-        expect(unquote(s.PRODUCT_BUNDLE_IDENTIFIER)).toBe('com.taigamura.kaji.widgets');
+        expect(unquote(s.PRODUCT_BUNDLE_IDENTIFIER)).toBe('com.taigamura.kaji.quick-entry');
         expect(s.IPHONEOS_DEPLOYMENT_TARGET).toBe(plugin.DEPLOYMENT_TARGET);
         expect(unquote(s.CODE_SIGN_ENTITLEMENTS)).toBe('SuitoWidgets/SuitoWidgets.entitlements');
         expect(unquote(s.INFOPLIST_FILE)).toBe('SuitoWidgets/Info.plist');

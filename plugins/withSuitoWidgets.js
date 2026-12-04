@@ -3,7 +3,7 @@
 // a single extension, and this mirrors withSuitoAppIntents.js.
 //
 // 1. App Group `group.com.taigamura.kaji` on the app (entitlements).
-// 2. A WidgetKit extension target `SuitoWidgets` (com.taigamura.kaji.widgets, iOS 26):
+// 2. A WidgetKit extension target `SuitoWidgets` (com.taigamura.kaji.quick-entry, iOS 26):
 //    copies plugins/widgets/*.swift + plugins/widgets/shared/*.swift into ios/SuitoWidgets/,
 //    writes its Info.plist and entitlements (same App Group), adds the target, its Sources
 //    phase and build settings, makes the app depend on it and embeds the .appex
@@ -21,7 +21,10 @@ const { withXcodeProject, withEntitlementsPlist, IOSConfig } = require('expo/con
 
 const APP_GROUP = 'group.com.taigamura.kaji';
 const TARGET_NAME = 'SuitoWidgets';
-const BUNDLE_SUFFIX = '.widgets';
+// Reuses the App ID of the retired build-40 quick-entry extension: it is
+// already linked to group.com.taigamura.kaji on the developer portal, which the
+// ASC API key can't do for a new App ID (ADR-0008 amendment 2026-12-04).
+const BUNDLE_SUFFIX = '.quick-entry';
 const DEPLOYMENT_TARGET = '26.0';
 const QUICK_ADD_KEY = 'suito.quickAddRequestedAt';
 const SOURCE_DIR = path.join(__dirname, 'widgets');

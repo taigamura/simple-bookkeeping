@@ -41,9 +41,8 @@ _Last updated: 2026-12-04 (1.2.0 built on `feat/1.2.0`, not shipped)_
   suggestion, P-C sink press, S-C ticket-tear rows, V-C number-roll save
   (SaveWave removed), L-A logo draw-in, M-B milestone confetti, R-C receipt
   recap share, W-C/G-D widgets + ＋ Expense control, I-E switch sheet.
-  ~113 downloads (owner, 2026-12-04). **Blocker before build:** widget signing
-  needs App Group `group.com.taigamura.kaji` + `com.taigamura.kaji.widgets`
-  profiles: one interactive `eas credentials` login (`docs/agents/widgets-credentials.md`).
+  ~113 downloads (owner, 2026-12-04). Widget signing DONE 2026-12-04 (API key only; extension
+  reuses `com.taigamura.kaji.quick-entry`; `docs/agents/widgets-credentials.md`).
 - Ship with `/ship-ios` (config: `.claude/ship.json`). Build and submit both
   need eas-cli >= 25 now (`npx -y eas-cli@25.3.0`); 21.8.0, still the Mac's
   global, fails with a bare "GraphQL request failed".
