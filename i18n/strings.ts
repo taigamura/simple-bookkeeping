@@ -319,6 +319,30 @@ export interface Strings {
       repeatDismiss: string;
     };
   };
+  /** R-C (1.2.0): the shareable monthly receipt. Receipt copy is uppercase
+   *  mono; category names print as the user wrote them (uppercased in EN). */
+  recap: {
+    share: string;
+    shareA11y: string;
+    sheetTitle: string;
+    header: string;
+    monthTitle: (y: number, m: number) => string;
+    other: string;
+    total: string;
+    daysLogged: string;
+    vibe: string;
+    vibeEra: (category: string) => string;
+    vibeBalanced: string;
+    vibeQuiet: string;
+    empty: string;
+    thanks: string;
+    scan: string;
+    showAmounts: string;
+    privateHint: string;
+    shareImage: string;
+    saveImage: string;
+    receiptA11y: (month: string) => string;
+  };
 }
 
 export const en: Strings = {
@@ -629,6 +653,28 @@ export const en: Strings = {
       repeatDismiss: 'Hide suggestion',
     },
   },
+  recap: {
+    share: 'Share',
+    shareA11y: 'Share monthly receipt',
+    sheetTitle: 'Monthly receipt',
+    header: 'SUITO · MONTHLY RECEIPT',
+    monthTitle: (y, m) => `${MONTHS_EN[m].toUpperCase()} ${y}`,
+    other: 'OTHER',
+    total: 'TOTAL SPENT',
+    daysLogged: 'DAYS LOGGED',
+    vibe: 'VIBE',
+    vibeEra: (category) => `${category.toUpperCase()} ERA`,
+    vibeBalanced: 'BALANCED',
+    vibeQuiet: 'QUIET MONTH',
+    empty: 'NO SPENDING',
+    thanks: 'THANK YOU · SUITO',
+    scan: 'SCAN FOR THE APP',
+    showAmounts: 'Show amounts',
+    privateHint: 'Only percentages are shown until you turn this on.',
+    shareImage: 'Share image',
+    saveImage: 'Save image',
+    receiptA11y: (month) => `Monthly receipt for ${month}`,
+  },
 };
 
 export const ja: Strings = {
@@ -927,5 +973,27 @@ export const ja: Strings = {
       repeatAcceptA11y: '毎月のくり返しにする',
       repeatDismiss: '提案を閉じる',
     },
+  },
+  recap: {
+    share: '共有',
+    shareA11y: '月のレシートを共有',
+    sheetTitle: '月のレシート',
+    header: 'SUITO · MONTHLY RECEIPT',
+    monthTitle: (y, m) => `${y}年${m + 1}月`,
+    other: 'その他',
+    total: '支出合計',
+    daysLogged: '記録した日',
+    vibe: '今月の気分',
+    vibeEra: (category) => `${category}の月`,
+    vibeBalanced: 'バランスの月',
+    vibeQuiet: '静かな月',
+    empty: '支出なし',
+    thanks: 'THANK YOU · SUITO',
+    scan: 'アプリはこちら',
+    showAmounts: '金額を表示',
+    privateHint: 'オンにするまで割合だけを表示します。',
+    shareImage: '画像を共有',
+    saveImage: '画像を保存',
+    receiptA11y: (month) => `${month}のレシート`,
   },
 };
