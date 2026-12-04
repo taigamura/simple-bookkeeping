@@ -57,6 +57,7 @@ import {
   type Milestone,
 } from '../domain';
 import { buildFacts, buildHandoffPrompt, buildSiriSnapshot } from '../ai';
+import { useQuickAddLink } from '../ai/useQuickAddLink';
 import { useOnDeviceAi } from '../ai/AiProvider';
 import type { ParsedEntry } from '../ai/contract';
 import { useAiFeatures } from '../ai/useAiFeatures';
@@ -636,6 +637,8 @@ function Shell({
     setEntryContentHeight(0);
     setSheet('entry');
   };
+  // Control Center / Lock Screen "＋ Expense" (suito://new) opens the Entry sheet.
+  useQuickAddLink(openEntry);
 
   // Calendar orb (PRD #145). Tap: Ask about the visible month. Hold + speak:
   // a create-mode Entry sheet filled from the parse (Save is still a tap).
