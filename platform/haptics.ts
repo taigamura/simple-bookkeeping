@@ -28,3 +28,8 @@ export function keypadTap(): void {
 export function entrySaved(): void {
   void fireAndForget(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
 }
+
+/** Heavy impact at the peak of a milestone card's bounce (M-B). */
+export function milestoneReached(): void {
+  void fireAndForget(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy));
+}

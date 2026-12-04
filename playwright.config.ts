@@ -19,6 +19,8 @@
  */
 import { defineConfig, devices } from '@playwright/test';
 
+import { quietFirstRun } from './e2e/seed';
+
 // Chromium is the canonical browser (it's what CI runs). E2E_BROWSER=firefox
 // is an escape hatch for machines where browser system libraries (e.g.
 // libasound2 on a bare WSL2 without sudo) can't be installed — Firefox loads
@@ -52,6 +54,10 @@ export default defineConfig({
     // The app picks ja/en off navigator.language; pin it so the label-based
     // selectors (aria-labels from i18n/strings.ts) are stable.
     locale: 'en-US',
+    // An empty ledger whose first-run moments (1.2.0 switch sheet, first-entry
+    // milestone) are already seen, so specs that cold-load and save keep testing
+    // what they always tested. Moment specs opt out with `storageState: FRESH`.
+    storageState: quietFirstRun(`http://localhost:${PORT}`),
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },

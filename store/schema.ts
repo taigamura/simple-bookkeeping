@@ -13,14 +13,17 @@ import {
   DEFAULT_EXP_CATS,
   DEFAULT_INC_CATS,
   DEFAULT_CURRENCY,
+  DEFAULT_MOMENTS,
   daysInMonth,
   isCalendarView,
   isSummaryGranularity,
+  normalizeMoments,
 } from '../domain';
 import type {
   Budgets,
   CalendarView,
   Currency,
+  MomentsState,
   RecurrenceDate,
   RecurrenceRule,
   Repeat,
@@ -71,6 +74,11 @@ export interface AppState {
    *  Added after v1 blobs shipped — merge-by-known-keys load fills the default.
    *  Never rejects the ledger: a bad value degrades to defaults field by field. */
   ai: AiState;
+  /** 1.2.0 moments: the switch sheet's shown-once flag, celebrated milestone
+   *  keys, and the last open's month (domain/milestones.ts). Added after v1
+   *  blobs shipped — merge-by-known-keys load fills the default; repaired field
+   *  by field like `ai`, so it never rejects the ledger. */
+  moments: MomentsState;
 }
 
 export const DEFAULT_STATE: AppState = {
@@ -87,6 +95,7 @@ export const DEFAULT_STATE: AppState = {
   motion: 'system',
   summaryGranularity: 'monthly',
   ai: DEFAULT_AI_STATE,
+  moments: DEFAULT_MOMENTS,
 };
 
 /** On-disk envelope: the state plus a version tag for future migrations. */
@@ -108,6 +117,7 @@ const additiveStateKeys: StateKey[] = [
   'motion',
   'summaryGranularity',
   'ai',
+  'moments',
 ];
 const txTypes: TxType[] = ['income', 'expense'];
 const repeats: Repeat[] = ['never', 'daily', 'monthly', 'yearly'];
@@ -303,6 +313,8 @@ function validateField(key: StateKey, value: unknown): boolean {
       return isSummaryGranularity(value);
     case 'ai':
       return true; // normalizeAiState repairs field by field; AI state never rejects the ledger
+    case 'moments':
+      return true; // normalizeMoments repairs field by field; never rejects the ledger
   }
 }
 
@@ -315,6 +327,7 @@ function normalizeField(key: StateKey, value: unknown): AppState[StateKey] | nul
     return (value as unknown[]).map((item) => normalizeRecurrenceRule(item)!);
   }
   if (key === 'ai') return normalizeAiState(value);
+  if (key === 'moments') return normalizeMoments(value);
   return value as AppState[StateKey];
 }
 

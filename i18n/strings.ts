@@ -319,6 +319,25 @@ export interface Strings {
       repeatDismiss: string;
     };
   };
+  /** 1.2.0 moments: milestones (M-B), the switch sheet (I-E), NEW badges. */
+  moments: {
+    milestoneA11y: string;
+    dismissHint: string;
+    firstEntryTitle: string;
+    firstEntryBody: string;
+    streakTitle: (days: number) => string;
+    streakBody: string;
+    underBudgetTitle: (m: number, amount: string) => string;
+    underBudgetBody: string;
+    switchTitle: string;
+    switchSubtitle: string;
+    switchStep1: string;
+    switchStep2: string;
+    switchStep3: string;
+    chooseFile: string;
+    startFresh: string;
+    newBadge: string;
+  };
 }
 
 export const en: Strings = {
@@ -629,6 +648,24 @@ export const en: Strings = {
       repeatDismiss: 'Hide suggestion',
     },
   },
+  moments: {
+    milestoneA11y: 'Milestone',
+    dismissHint: 'Tap to close',
+    firstEntryTitle: 'First entry logged',
+    firstEntryBody: 'That is the hardest one. Suito takes it from here.',
+    streakTitle: (days) => `${days}-day streak`,
+    streakBody: 'Something logged every day this week.',
+    underBudgetTitle: (m, amount) => `${MONTHS_EN[m]} · ${amount} under budget`,
+    underBudgetBody: 'Last month closed under budget. Nicely done.',
+    switchTitle: 'Switch in 30 seconds',
+    switchSubtitle: 'Bring your history from Zaim, MoneyForward ME or おカネレコ.',
+    switchStep1: 'In your old app, export your data as CSV.',
+    switchStep2: 'Tap Choose file and pick that CSV.',
+    switchStep3: 'Check the preview, then Import.',
+    chooseFile: 'Choose file',
+    startFresh: 'Start fresh',
+    newBadge: 'NEW',
+  },
 };
 
 export const ja: Strings = {
@@ -927,5 +964,23 @@ export const ja: Strings = {
       repeatAcceptA11y: '毎月のくり返しにする',
       repeatDismiss: '提案を閉じる',
     },
+  },
+  moments: {
+    milestoneA11y: 'マイルストーン',
+    dismissHint: 'タップで閉じる',
+    firstEntryTitle: 'はじめての記録',
+    firstEntryBody: 'いちばん大変な一件目、できました。',
+    streakTitle: (days) => `${days}日連続で記録`,
+    streakBody: '今週は毎日記録できました。',
+    underBudgetTitle: (m, amount) => `${m + 1}月・予算より${amount}少なく`,
+    underBudgetBody: '先月は予算内でした。おみごと。',
+    switchTitle: '30秒で乗り換え',
+    switchSubtitle: 'Zaim・マネーフォワード ME・おカネレコの記録をそのまま。',
+    switchStep1: '今のアプリでデータをCSVで書き出す',
+    switchStep2: '「ファイルを選ぶ」でそのCSVを選ぶ',
+    switchStep3: 'プレビューを確認して「読み込む」',
+    chooseFile: 'ファイルを選ぶ',
+    startFresh: 'ゼロから始める',
+    newBadge: 'NEW',
   },
 };
