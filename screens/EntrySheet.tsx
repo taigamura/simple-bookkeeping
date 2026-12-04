@@ -55,7 +55,6 @@ import {
   glowFor,
   heroAmountSize,
   mono,
-  sinkDepth,
   springs,
   durations,
   withAppSequence,
@@ -150,17 +149,21 @@ export const SUGGEST_DEBOUNCE_MS = 400;
  * keep the text legible.
  */
 const sideRow = (scale: number) => ({
-  height: Math.max(12, Math.round(18 * scale)),
+  height: Math.max(12, Math.round(22 * scale)),
+  // Gap between chain / hero / preview: roomy at full size, gone at the floor.
+  gap: scale >= 0.9 ? 4 : scale >= 0.75 ? 2 : 0,
   fontSize: Math.max(11, Math.round(14 * scale)),
 });
 /**
  * Hero line box as a multiple of its font size. The mono face's default line
  * box is ~1.3em, most of it empty leading above the digits and descender room
  * below them (¥ and digits have no descenders); trimming it pays for the chain
- * line and preview without shrinking the keypad. 0.95em still contains the
- * digit ink on web; verify on device that iOS does not clip the glyph tops.
+ * line and preview without shrinking the keypad. 0.95em read as crammed on a
+ * real iPhone (owner, 2026-12-04), so it is 1.08em with a gap above and below.
  */
-const HERO_LINE_HEIGHT = 0.95;
+const HERO_LINE_HEIGHT = 1.08;
+/** Compact forms (fit loop below 0.9) fall back to the tight line box. */
+const HERO_LINE_HEIGHT_COMPACT = 0.95;
 
 const next = <T,>(order: T[], value: T): T =>
   order[(order.indexOf(value) + 1) % order.length];
@@ -619,7 +622,7 @@ export function EntrySheet({
         />
       )}
 
-      <View testID="entry-amount" style={styles.amountBlock}>
+      <View testID="entry-amount" style={[styles.amountBlock, { rowGap: side.gap }]}>
         {/* Chain line: always laid out at a fixed height, empty or not, so
             typing an operator never grows the form under the finger. */}
         <View style={[styles.sideRow, { height: side.height }]}>
@@ -638,7 +641,10 @@ export function EntrySheet({
             testID="entry-hero"
             variant="heroAmount"
             tone={expression.pendingOperator ? 'faint' : txType === 'income' ? 'positive' : 'ink'}
-            style={{ fontSize: heroSize, lineHeight: Math.round(heroSize * HERO_LINE_HEIGHT) }}
+            style={{
+              fontSize: heroSize,
+              lineHeight: Math.round(heroSize * (scale >= 0.9 ? HERO_LINE_HEIGHT : HERO_LINE_HEIGHT_COMPACT)),
+            }}
             numberOfLines={1}
             adjustsFontSizeToFit
           >
@@ -862,9 +868,7 @@ export function EntrySheet({
           of the sheet, whatever the body above it does. */}
       <View
         testID="entry-footer"
-        // The keypad pads its bottom by the key sink depth so its last row's
-        // shadow isn't clipped; take that back here so the form height is unchanged.
-        style={[styles.footer, { paddingTop: Math.max(0, gap - sinkDepth.key) }]}
+        style={[styles.footer, { paddingTop: gap }]}
         onLayout={(event) => {
           footerHeight.current = event.nativeEvent.layout.height;
           reportHeight();

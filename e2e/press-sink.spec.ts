@@ -1,6 +1,7 @@
 /**
- * P-C sink press (ADR-0007): keypad keys rest on a hard 4pt offset shadow and
- * translate down into it while held, then spring back with rebound.
+ * P-C sink press (ADR-0007): the primary CTA rests on a hard 5pt offset shadow
+ * and translates down into it while held, then springs back with rebound.
+ * Keypad keys are flat (device feedback 2026-12-04): no shadow, no translate.
  *
  * Geometry is the whole point, so it's read off the real layout engine: the
  * key's bounding box drops by ~the shadow depth while the mouse is down, the
@@ -40,60 +41,56 @@ test.describe('sink press (motion on)', () => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
   });
 
-  test('a key rests on a 4pt hard shadow and sinks into it while held', async ({ page }) => {
+  test('keypad keys are flat: no resting shadow', async ({ page }) => {
     const s = await openKeypad(page);
-    const key = s.getByLabel('5', { exact: true });
+    for (const label of ['5', '1', '0', 'Add', 'Delete', 'Clear']) {
+      expect(await shadowOffsetY(s.getByLabel(label, { exact: true })), label).toBeNull();
+    }
+    await expect(page.getByTestId('keypad')).toHaveScreenshot('keypad-rest.png', { maxDiffPixelRatio: 0.01 });
+  });
 
-    expect(await shadowOffsetY(key), 'key should rest on a 4pt hard shadow').toBeCloseTo(4, 0);
-    const rest = (await key.boundingBox())!;
+  test('the Add expense CTA rests on a 5pt hard shadow and sinks into it while held', async ({ page }) => {
+    const s = await openKeypad(page);
+    await s.getByLabel('5', { exact: true }).click(); // enable the CTA
+    const cta = s.getByLabel('Add expense', { exact: true });
+    await expect(async () => {
+      expect(await shadowOffsetY(cta), 'CTA should rest on a 5pt hard shadow').toBeCloseTo(5, 0);
+    }).toPass({ timeout: 2000 });
+    const rest = (await cta.boundingBox())!;
 
-    const c = await center(key);
+    const c = await center(cta);
     await page.mouse.move(c.x, c.y);
     await page.mouse.down();
     await expect(async () => {
-      const box = (await key.boundingBox())!;
-      expect(box.y - rest.y, 'key should translate down ~4pt into its shadow').toBeGreaterThan(3);
-      expect(box.y - rest.y).toBeLessThan(5);
-      expect(box.x, 'sink is vertical only').toBeCloseTo(rest.x, 0);
+      const box = (await cta.boundingBox())!;
+      expect(box.y - rest.y, 'CTA should translate down ~5pt into its shadow').toBeGreaterThan(4);
+      expect(box.y - rest.y).toBeLessThan(6);
       expect(box.width, 'sink does not scale').toBeCloseTo(rest.width, 0);
-      expect(await shadowOffsetY(key), 'shadow collapses under the sunk key').toBeLessThan(1);
+      expect(await shadowOffsetY(cta), 'shadow collapses under the sunk CTA').toBeLessThan(1);
     }).toPass({ timeout: 2000 });
-
-    await expect(page.getByTestId('keypad')).toHaveScreenshot('keypad-key-5-sunk.png', {
-      maxDiffPixelRatio: 0.01,
-    });
-
+    // Release off the button so the press doesn't save.
+    await page.mouse.move(c.x, c.y - 400);
     await page.mouse.up();
     await expect(async () => {
-      const box = (await key.boundingBox())!;
-      expect(Math.abs(box.y - rest.y), 'key springs back to rest').toBeLessThan(0.5);
-      expect(await shadowOffsetY(key)).toBeCloseTo(4, 0);
+      const box = (await cta.boundingBox())!;
+      expect(Math.abs(box.y - rest.y), 'CTA springs back to rest').toBeLessThan(0.5);
     }).toPass({ timeout: 2000 });
-
-    await expect(page.getByTestId('keypad')).toHaveScreenshot('keypad-rest.png', {
-      maxDiffPixelRatio: 0.01,
-    });
-  });
-
-  test('every key carries the same resting shadow', async ({ page }) => {
-    const s = await openKeypad(page);
-    for (const label of ['1', '0', 'Add', 'Delete', 'Clear']) {
-      expect(await shadowOffsetY(s.getByLabel(label, { exact: true })), label).toBeCloseTo(4, 0);
-    }
   });
 });
 
-test('reduced motion keeps the shadow but never translates', async ({ page }) => {
+test('reduced motion keeps the CTA shadow but never translates', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const s = await openKeypad(page);
-  const key = s.getByLabel('5', { exact: true });
-  expect(await shadowOffsetY(key)).toBeCloseTo(4, 0);
-  const rest = (await key.boundingBox())!;
-  const c = await center(key);
+  await s.getByLabel('5', { exact: true }).click();
+  const cta = s.getByLabel('Add expense', { exact: true });
+  await expect(async () => expect(await shadowOffsetY(cta)).toBeCloseTo(5, 0)).toPass({ timeout: 2000 });
+  const rest = (await cta.boundingBox())!;
+  const c = await center(cta);
   await page.mouse.move(c.x, c.y);
   await page.mouse.down();
   await page.waitForTimeout(300);
-  const held = (await key.boundingBox())!;
+  const held = (await cta.boundingBox())!;
   expect(held.y).toBeCloseTo(rest.y, 0);
+  await page.mouse.move(c.x, c.y - 400);
   await page.mouse.up();
 });
