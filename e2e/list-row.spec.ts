@@ -14,6 +14,8 @@ test('swiping an entry reveals Delete without opening the editor', async ({ page
 
   const row = page.getByLabel('Edit Food', { exact: true });
   await expect(row).toBeVisible();
+  // Let the ticket-tear entrance (ADR-0007 S-C, 380ms) finish before swiping.
+  await page.waitForTimeout(600);
   const box = (await row.boundingBox())!;
   const y = box.y + box.height / 2;
   await page.mouse.move(box.x + box.width - 12, y);

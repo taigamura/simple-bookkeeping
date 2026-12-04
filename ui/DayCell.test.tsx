@@ -183,3 +183,56 @@ describe('DayCell dot variant', () => {
     expect(screen.getByLabelText('Day 9').props.accessibilityValue.text).toBe('Net −850');
   });
 });
+
+describe('DayCell save moment (ADR-0007 V-C)', () => {
+  const full = (props: Partial<React.ComponentProps<typeof DayCell>>) => (
+    <MotionProvider initialPreference="full">
+      <ThemeProvider>
+        <DayCell day={5} net={0} selected={false} view="numbers" onPress={() => {}} {...props} />
+      </ThemeProvider>
+    </MotionProvider>
+  );
+
+  it('holds the pre-save total until the pulse, then floats the delta', async () => {
+    const view = render(full({ net: -300 }));
+    await settleInitialRead();
+    view.rerender(full({ net: -1150 }));
+    // Still showing what the user last saw while the sheet clears.
+    expect(screen.getByTestId('day-total')).toHaveTextContent('−300');
+    expect(screen.queryByTestId('day-float-5')).toBeNull();
+
+    view.rerender(full({ net: -1150, pulse: 1 }));
+    expect(screen.getByTestId('day-float-5')).toHaveTextContent('+¥850');
+  });
+
+  it('bumps without a float when the pulse brings no growth', async () => {
+    const view = render(full({ net: -300 }));
+    await settleInitialRead();
+    view.rerender(full({ net: -300, pulse: 1 }));
+    expect(screen.queryByTestId('day-float-5')).toBeNull();
+    expect(screen.getByTestId('day-total')).toHaveTextContent('−300');
+  });
+
+  it('a shrinking total (delete) cuts straight to the new value', async () => {
+    const view = render(full({ net: -900 }));
+    await settleInitialRead();
+    view.rerender(full({ net: -100 }));
+    expect(screen.getByTestId('day-total')).toHaveTextContent('−100');
+  });
+
+  it('never floats under reduced motion', async () => {
+    const reduced = (net: number, pulse?: number) => (
+      <MotionProvider initialPreference="reduced">
+        <ThemeProvider>
+          <DayCell day={5} net={net} pulse={pulse} selected={false} view="numbers" onPress={() => {}} />
+        </ThemeProvider>
+      </MotionProvider>
+    );
+    const view = render(reduced(-300));
+    await settleInitialRead();
+    view.rerender(reduced(-1150));
+    view.rerender(reduced(-1150, 1));
+    expect(screen.queryByTestId('day-float-5')).toBeNull();
+    expect(screen.getByTestId('day-total')).toHaveTextContent('−1,150');
+  });
+});

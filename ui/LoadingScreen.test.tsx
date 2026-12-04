@@ -7,9 +7,11 @@ let mockMotionEnabled = true;
 let mockMotionResolved = true;
 
 jest.mock('../theme', () => ({
-  easings: { standard: jest.fn(), exit: jest.fn(), screen: jest.fn() },
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  Txt: (props: object) => require('react').createElement(require('react-native').Text, props),
+  easings: { standard: jest.fn(), exit: jest.fn(), screen: jest.fn(), tear: jest.fn() },
   metrics: { screenPadX: 20 },
-  springs: { snap: {} },
+  springs: { snap: {}, dotPop: {} },
   useMotion: () => ({ enabled: mockMotionEnabled, resolved: mockMotionResolved }),
   withAppSequence: jest.fn((...values: unknown[]) => values.at(-1)),
   withAppSpring: jest.fn((value: unknown) => value),
@@ -135,44 +137,35 @@ describe('LoadingScreen opening', () => {
 });
 
 /**
- * The splash raster is an opaque picture of the *finished* mark, so a piece
- * that finishes travelling before that raster clears has done its whole
- * journey underneath a copy of itself and can only read as popping into
- * existence. That is the bug these pin: the top bar used to start its 260ms
- * travel at 60ms, so it was 95% home while the raster was still 48% opaque and
- * 0.1px from home by the time it cleared at 240ms.
- *
- * Durations, not pixels, because the curve is a taste call but "is there any
- * travel left to watch once the stage is visible" is not.
+ * L-A draw-in (ADR-0007). The splash raster is an opaque picture of the
+ * *finished* mark, so nothing may start drawing until it has cleared — a bar
+ * that draws underneath a copy of itself can only read as popping in. Then the
+ * PRD's cadence (second bar +140, dot +420, wordmark +560) and the 1s budget.
  */
-describe('mark assembly vs. the splash handoff', () => {
-  const pieces = [
-    ['top bar', TIMELINE.top],
-    ['lower bar', TIMELINE.lower],
-  ] as const;
-
-  it.each(pieces)('%s is still travelling well after the raster clears', (_name, piece) => {
-    const remaining = piece.start + piece.travel - TIMELINE.handoffClear;
-    // Comfortably more than a couple of frames of visible movement.
-    expect(remaining).toBeGreaterThan(150);
+describe('logo draw-in timeline', () => {
+  it('starts drawing only once the splash raster has cleared', () => {
+    expect(TIMELINE.top.start).toBeGreaterThanOrEqual(TIMELINE.handoffClear);
   });
 
-  it('starts no piece so early that it lands before the stage is visible', () => {
-    for (const [, piece] of pieces) {
-      expect(piece.start + piece.travel).toBeGreaterThan(TIMELINE.handoffClear);
-    }
-    expect(TIMELINE.dot.start).toBeGreaterThan(TIMELINE.handoffClear);
+  it('draws each bar over 420ms, the second 140ms after the first', () => {
+    expect(TIMELINE.top.travel).toBe(420);
+    expect(TIMELINE.lower.travel).toBe(420);
+    expect(TIMELINE.lower.start - TIMELINE.top.start).toBe(140);
   });
 
-  it('keeps the three pieces in order and evenly spaced', () => {
-    expect(TIMELINE.top.start).toBeLessThan(TIMELINE.lower.start);
-    expect(TIMELINE.lower.start).toBeLessThan(TIMELINE.dot.start);
-    const first = TIMELINE.lower.start - TIMELINE.top.start;
-    const second = TIMELINE.dot.start - TIMELINE.lower.start;
-    expect(Math.abs(first - second)).toBeLessThanOrEqual(40);
+  it('pops the dot at +420ms and raises the wordmark at +560ms', () => {
+    expect(TIMELINE.dot.start - TIMELINE.top.start).toBe(420);
+    expect(TIMELINE.word.start - TIMELINE.top.start).toBe(560);
   });
 
-  it('leaves room for the last piece to land inside the assembly window', () => {
-    expect(TIMELINE.dot.start).toBeLessThan(ASSEMBLY_DURATION);
+  it('never holds a ready app behind the overlay for more than 1s', () => {
+    expect(ASSEMBLY_DURATION + EXIT_DURATION).toBeLessThanOrEqual(1000);
+    expect(TIMELINE.lower.start + TIMELINE.lower.travel).toBeLessThanOrEqual(ASSEMBLY_DURATION);
+    expect(TIMELINE.word.start).toBeLessThan(ASSEMBLY_DURATION);
+  });
+
+  it('shows the Suito wordmark', () => {
+    const { getByTestId } = render(<LoadingScreen ready={false} onFinished={jest.fn()} />);
+    expect(getByTestId('logo-wordmark', { includeHiddenElements: true })).toHaveTextContent('Suito');
   });
 });

@@ -44,12 +44,23 @@
  * 4. **View changes.** The number and dot occupy one fixed-height stage and
  *    crossfade/scale over 200ms. Both stay mounted while motion is enabled, so
  *    a second tap retargets one live progress value without moving the grid.
+ * 5. **The save moment** (ADR-0007 V-C), also on a fresh `pulse` nonce: the
+ *    cell bumps (scale from 1.12 on `springs.bump`), the total rolls old → new
+ *    (`AnimatedNumber`, `durations.roll`) and a "+¥delta" floats up 40pt and
+ *    fades over `durations.float`. It is purely prop-driven: when the day's
+ *    |net| grows, the cell remembers the old value and keeps showing it for up
+ *    to `SAVE_HOLD_MS` — the save's net change lands while the Entry sheet is
+ *    still dismissing, and the pulse follows once it has cleared — so the roll
+ *    starts from the number the user last saw. A pulse with no pending growth
+ *    (an edit that lowered the amount) still bumps, with no float. Growth that
+ *    no pulse claims (an import) simply cuts to the new value when the hold
+ *    expires.
  */
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 
-import { signed, type CalendarView } from '../domain';
+import { DEFAULT_CURRENCY, signed, yen, type CalendarView } from '../domain';
 import { strings } from '../i18n';
 import {
   useTheme,
@@ -62,6 +73,7 @@ import {
   withAppTiming,
   Txt,
 } from '../theme';
+import { AnimatedNumber } from './AnimatedNumber';
 
 /**
  * Expense magnitude at or above which the dot steps up a size. One fixed
@@ -71,6 +83,15 @@ import {
  * ledger is kept.
  */
 export const HEAVY_DAY = 5000;
+
+/**
+ * How long a grown total is held at its old value waiting for the save pulse
+ * (see "The save moment"). Comfortably longer than the sheet dismiss
+ * (`SHEET_ANIMATION_DURATION`, 200ms) that separates the two.
+ */
+export const SAVE_HOLD_MS = 1000;
+/** Rise of the "+¥delta" float (pt). */
+export const FLOAT_RISE = 40;
 
 interface DayCellProps {
   day: number;
@@ -89,6 +110,8 @@ interface DayCellProps {
    * reuse a boolean.
    */
   pulse?: number;
+  /** Currency symbol for the save float. Defaults to ¥. */
+  symbol?: string;
   onPress: (day: number) => void;
 }
 
@@ -141,7 +164,7 @@ function StaticDayCell({
         today && !selected && { borderWidth: 1.5, borderColor: colors.positive },
       ]}
     >
-      <Txt variant="calendarDay" tone={selected ? 'onPositive' : 'ink'}>
+      <Txt testID="day-number" variant="calendarDay" tone={selected ? 'onPositive' : 'ink'}>
         {day}
       </Txt>
       {hasNet &&
@@ -158,6 +181,7 @@ function StaticDayCell({
           />
         ) : (
           <Txt
+            testID="day-total"
             variant="calendarDayTotal"
             tone={selected ? 'onPositive' : netTone}
             style={selected ? styles.selectedTotal : undefined}
@@ -177,16 +201,49 @@ function AnimatedDayCell({
   today = false,
   view = 'dots',
   pulse,
+  symbol = DEFAULT_CURRENCY.symbol,
   onPress,
 }: DayCellProps) {
   const { colors } = useTheme();
   const { enabled } = useMotion();
-  const hasNet = net !== 0;
+
+  // --- Save moment bookkeeping (see header, item 5) -------------------------
+  // `committed` is the last net this cell has seen; `pending` is the value the
+  // user last saw before a growth, held until a pulse claims it (or it
+  // expires). `held` mirrors `pending` into render.
+  const committed = useRef(net);
+  const pending = useRef<number | null>(null);
+  const [held, setHeld] = useState<number | null>(null);
+  const [roll, setRoll] = useState<{ from: number; to: number; key: number } | null>(null);
+  const [float, setFloat] = useState<{ text: string; key: number } | null>(null);
+
+  useEffect(() => {
+    if (net === committed.current) return;
+    const from = committed.current;
+    committed.current = net;
+    if (!enabled || Math.abs(net) <= Math.abs(from)) {
+      pending.current = null;
+      setHeld(null);
+      return;
+    }
+    const base = pending.current ?? from;
+    pending.current = base;
+    setHeld(base);
+    const timer = setTimeout(() => {
+      pending.current = null;
+      setHeld(null);
+    }, SAVE_HOLD_MS);
+    return () => clearTimeout(timer);
+  }, [net, enabled]);
+
+  // The figure on screen: the held pre-save value until the pulse rolls it.
+  const shownNet = held ?? net;
+  const hasNet = shownNet !== 0;
   // Income is the only tinted total; expense stays ink (see file header).
-  const income = net > 0;
+  const income = shownNet > 0;
   const netTone = income ? 'positive' : 'ink';
-  const netText = signed(net, '');
-  const heavy = !income && Math.abs(net) >= HEAVY_DAY;
+  const netText = signed(shownNet, '');
+  const heavy = !income && Math.abs(shownNet) >= HEAVY_DAY;
 
   // On the accent tile the dot flips to the on-accent color; otherwise income
   // keeps the accent at full strength and expense is a held-back ink mark.
@@ -296,8 +353,27 @@ function AnimatedDayCell({
     // re-arms it by setting progress back to 0 above before springing again.
     pulseProgress.value = 0;
     pulseProgress.value = withAppSpring(1, springs.pop);
+
+    // The save moment: bump, and — when this save grew the total — roll and
+    // float the difference.
+    scale.value = 1.12;
+    scale.value = withAppSpring(1, springs.bump);
+    const from = pending.current;
+    if (from !== null) {
+      pending.current = null;
+      setHeld(null);
+      setRoll({ from, to: net, key: pulse });
+      setFloat({ text: `+${yen(Math.abs(net) - Math.abs(from), symbol)}`, key: pulse });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pulse, enabled]);
+
+  // The float unmounts once it has risen and faded.
+  useEffect(() => {
+    if (!float) return;
+    const timer = setTimeout(() => setFloat(null), durations.float);
+    return () => clearTimeout(timer);
+  }, [float]);
 
   const cellAnimatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
@@ -344,15 +420,31 @@ function AnimatedDayCell({
         />
       </Animated.View>
       <Animated.View style={[styles.indicatorLayer, numberViewStyle]}>
-        <Txt
-          variant="calendarDayTotal"
-          tone={selected ? 'onPositive' : netTone}
-          style={selected ? styles.selectedTotal : undefined}
-          numberOfLines={1}
-        >
-          {/* compact signed net, no currency symbol, to fit the cell */}
-          {netText}
-        </Txt>
+        {roll && roll.to === net && held === null ? (
+          <AnimatedNumber
+            key={roll.key}
+            testID="day-total"
+            initialValue={roll.from}
+            value={roll.to}
+            duration={durations.roll}
+            format={(n) => signed(n, '')}
+            variant="calendarDayTotal"
+            tone={selected ? 'onPositive' : netTone}
+            style={selected ? styles.selectedTotal : undefined}
+            numberOfLines={1}
+          />
+        ) : (
+          <Txt
+            testID="day-total"
+            variant="calendarDayTotal"
+            tone={selected ? 'onPositive' : netTone}
+            style={selected ? styles.selectedTotal : undefined}
+            numberOfLines={1}
+          >
+            {/* compact signed net, no currency symbol, to fit the cell */}
+            {netText}
+          </Txt>
+        )}
       </Animated.View>
     </View>
   );
@@ -368,7 +460,7 @@ function AnimatedDayCell({
           today && !selected && { borderWidth: 1.5, borderColor: colors.positive },
         ]}
       >
-        <Txt variant="calendarDay" tone={selected ? 'onPositive' : 'ink'}>
+        <Txt testID="day-number" variant="calendarDay" tone={selected ? 'onPositive' : 'ink'}>
           {day}
         </Txt>
         {indicatorNode}
@@ -395,7 +487,7 @@ function AnimatedDayCell({
           fillAnimatedStyle,
         ]}
       />
-      <Txt variant="calendarDay" tone={selected ? 'onPositive' : 'ink'}>
+      <Txt testID="day-number" variant="calendarDay" tone={selected ? 'onPositive' : 'ink'}>
         {day}
       </Txt>
       {indicatorNode}
@@ -410,7 +502,35 @@ function AnimatedDayCell({
           ]}
         />
       )}
+      {float && <SaveFloat key={float.key} day={day} text={float.text} />}
     </AnimatedPressable>
+  );
+}
+
+/**
+ * The "+¥delta" that floats up out of a just-saved day: rises `FLOAT_RISE`
+ * on the standard ease-out while fading on an ease-in, so it is readable for
+ * most of its second and then gets out of the way. Mounted only for the
+ * moment (keyed per pulse), so it never lingers in the tree.
+ */
+function SaveFloat({ day, text }: { day: number; text: string }) {
+  const progress = useSharedValue(0);
+  const fade = useSharedValue(1);
+  useEffect(() => {
+    progress.value = withAppTiming(1, { duration: durations.float, easing: easings.standard });
+    fade.value = withAppTiming(0, { duration: durations.float, easing: easings.exit });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const style = useAnimatedStyle(() => ({
+    opacity: fade.value,
+    transform: [{ translateY: -FLOAT_RISE * progress.value }],
+  }));
+  return (
+    <Animated.View pointerEvents="none" style={[styles.float, style]}>
+      <Txt testID={`day-float-${day}`} variant="calendarDayTotal" tone="positive" numberOfLines={1}>
+        {text}
+      </Txt>
+    </Animated.View>
   );
 }
 
@@ -444,4 +564,13 @@ const styles = StyleSheet.create({
   /** The landing-pulse ring: inset just outside the cell edge so it reads as
    *  a halo rather than a second border sharing the cell's own edge. */
   ring: { position: 'absolute', top: -3, left: -3, right: -3, bottom: -3, borderWidth: 1.5 },
+  /** The save float starts just above the cell's top edge, centred on it. */
+  float: {
+    position: 'absolute',
+    top: -14,
+    left: -20,
+    right: -20,
+    alignItems: 'center',
+    zIndex: 10,
+  },
 });

@@ -51,6 +51,8 @@ interface AnimatedNumberProps {
   style?: StyleProp<TextStyle>;
   numberOfLines?: number;
   testID?: string;
+  /** Roll length (ms). Defaults to `durations.slow`; the save roll uses `durations.roll`. */
+  duration?: number;
 }
 
 /**
@@ -69,6 +71,7 @@ export function AnimatedNumber({
   style,
   numberOfLines,
   testID,
+  duration = durations.slow,
 }: AnimatedNumberProps) {
   const { enabled } = useMotion();
   const [display, setDisplay] = useState(initialValue ?? value);
@@ -91,7 +94,7 @@ export function AnimatedNumber({
 
     const tick = (now: number) => {
       if (start === null) start = now;
-      const t = Math.min(1, (now - start) / durations.slow);
+      const t = Math.min(1, (now - start) / duration);
       const eased = easeOutExpo(t);
       // Round per frame: these are integer currency figures, and an unrounded
       // intermediate would render its full float expansion through toLocaleString.
@@ -103,7 +106,7 @@ export function AnimatedNumber({
     return () => cancelAnimationFrame(frame);
     // displayRef is deliberately not a dependency: reading it at roll start is
     // the point, and depending on `display` would restart the roll every frame.
-  }, [value, enabled]);
+  }, [value, enabled, duration]);
 
   return (
     <Txt
