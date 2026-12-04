@@ -55,6 +55,7 @@ import {
   glowFor,
   heroAmountSize,
   mono,
+  sinkDepth,
   springs,
   durations,
   withAppSequence,
@@ -861,7 +862,9 @@ export function EntrySheet({
           of the sheet, whatever the body above it does. */}
       <View
         testID="entry-footer"
-        style={[styles.footer, { paddingTop: gap }]}
+        // The keypad pads its bottom by the key sink depth so its last row's
+        // shadow isn't clipped; take that back here so the form height is unchanged.
+        style={[styles.footer, { paddingTop: Math.max(0, gap - sinkDepth.key) }]}
         onLayout={(event) => {
           footerHeight.current = event.nativeEvent.layout.height;
           reportHeight();

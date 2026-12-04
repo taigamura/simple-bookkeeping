@@ -33,7 +33,7 @@ import { StyleSheet, View } from 'react-native';
 import type { KeypadKey } from '../domain';
 import { strings } from '../i18n';
 import { keypadTap } from '../platform/haptics';
-import { useTheme, metrics, Txt } from '../theme';
+import { useTheme, metrics, sinkDepth, Txt } from '../theme';
 import { PressScale } from './PressScale';
 
 const KEYS: KeypadKey[] = [
@@ -119,6 +119,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
+    // Room for the last row's sink shadow, or the sheet's scroll viewport clips it.
+    paddingBottom: sinkDepth.key,
     // rowGap is supplied per-render so it can compact with the keys.
   },
   key: {

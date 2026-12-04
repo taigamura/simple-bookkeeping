@@ -103,7 +103,9 @@ export function PressScale({
   const sunk = useSharedValue(0);
   const target = pressScale[scale];
   const depth = sink ? sinkDepth[sink] : 0;
-  const shadowColor = sink === 'primary' ? colors.brandSecondary : colors.card3;
+  // A disabled primary rests on the neutral key shadow, not the brand one, so
+  // a greyed-out CTA doesn't read as a live blue button.
+  const shadowColor = sink === 'primary' && !disabled ? colors.brandSecondary : colors.card3;
   // A disabled control must not appear to respond at all — Pressable swallows
   // the press, but onPressIn still fires on some platforms, so gate here too.
   const animate = enabled && !disabled;
