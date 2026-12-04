@@ -868,7 +868,7 @@ export function EntrySheet({
         }}
       >
         <PressScale
-          scale="surface"
+          sink="primary"
           onPress={save}
           disabled={!canSave || saving}
           accessibilityRole="button"

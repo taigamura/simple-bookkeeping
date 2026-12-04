@@ -75,7 +75,6 @@ import { SummaryScreen } from '../screens/SummaryScreen';
 import { SwitchSheet } from '../screens/SwitchSheet';
 import { parseBackup, serializeBackup, type AppState, type UseStore } from '../store';
 import { easings, metrics, useMotion, useTheme, withAppDelay, withAppTiming } from '../theme';
-import { SaveWave } from '../ui';
 import type { TodayGlide } from '../ui/CalendarGrid';
 import { MilestoneCard } from '../ui/MilestoneCard';
 import { AppShell } from './AppShell';
@@ -404,9 +403,6 @@ function Shell({
   // its own. Pad the tab body by the space the old flush bar used to occupy so
   // no screen content hides behind the floating capsule.
   const insets = useSafeAreaInsets();
-  // Save-confirmation bloom on the app canvas: a nonce bumped once per save so
-  // the wave replays even for two saves in a row (see `SaveWave`).
-  const [saveWaveNonce, setSaveWaveNonce] = useState(0);
   // Which day just received a saved entry, and a bump counter so two saves onto
   // the *same* day still each play the landing pulse. The Calendar screen
   // forwards this to the matching day cell; nothing else reads it.
@@ -687,7 +683,6 @@ function Shell({
     entrySaved();
     void noteEntrySaved();
     celebrateSave(ledger, next);
-    setSaveWaveNonce((nonce) => nonce + 1);
     update({
       ...next,
       ...(type === 'expense'
@@ -943,7 +938,6 @@ function Shell({
       celebrateSave(ledger, next);
       // A new entry (not an edit) may be the moment to ask for a rating.
       if (editing == null && sheet === 'entry') void noteEntrySaved();
-      setSaveWaveNonce((nonce) => nonce + 1);
       update({
         ...next,
         ...(draft.type === 'expense'
@@ -1369,7 +1363,6 @@ function Shell({
           }
         />
       </BottomSheet>
-      <SaveWave nonce={saveWaveNonce} color={colors.positive} testID="save-wave-overlay" />
       {sheet === null && milestones.length > 0 && (
         <MilestoneCard
           key={milestones[0].key}
