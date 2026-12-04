@@ -5,7 +5,7 @@ Claude session by `.claude/hooks/session-context.sh`. **Update it in the same
 change whenever a release ships, a decision lands, or an open item closes.**
 Keep it under ~60 lines; durable reasoning belongs in `docs/adr/`.
 
-_Last updated: 2026-12-04 (1.2.0 build 76 on TestFlight)_
+_Last updated: 2026-12-04 (1.2.0 build 78 on TestFlight)_
 
 ## Release
 
@@ -35,7 +35,11 @@ _Last updated: 2026-12-04 (1.2.0 build 76 on TestFlight)_
   `attributes.submitted: true` with the relationship; it returned 500 but the
   link stuck, so verify with GET). Event PUBLISHED; rating prompt (expo-store-review) in build 74.
   Launch post drafts in `docs/marketing/launch-1.1/` (not posted).
-- **1.2.0 build 76 uploaded to TestFlight 2026-12-04** (main `adc20ef` via PR #152,
+- **1.2.0 build 78 uploaded to TestFlight 2026-12-04** (main `cacdb41`: flat keypad,
+  roomier amount stack PR #153, banner ads + Remove ads PR #154;
+  `build-1796383004664.ipa`, EAS submission `53dcd87c`). Build 77 failed: parallel
+  Kanpai build on the Mac broke React-Core-prebuilt [CP] Copy XCFrameworks; never
+  build two apps at once. Earlier: **1.2.0 build 76 uploaded to TestFlight 2026-12-04** (main `adc20ef` via PR #152,
   `build-1796373980192.ipa`, EAS submission `8ce59744`; both targets verified to
   carry `group.com.taigamura.kaji`). No ASC 1.2.0 version yet; not in review.
   PRD #151, `docs/prd/suito-1.2.md`.
