@@ -5,10 +5,41 @@
 import {
   CURRENCIES,
   addCategory,
+  bringToFront,
   moveCategory,
   promoteCategory,
   removeCategory,
+  resolveCategory,
 } from './categories';
+
+describe('resolveCategory', () => {
+  it('adds a new trimmed name and returns it', () => {
+    expect(resolveCategory(['Food'], '  Pets ')).toEqual({ list: ['Food', 'Pets'], name: 'Pets' });
+  });
+
+  it('a case-insensitive duplicate resolves to the existing name, list unchanged', () => {
+    const list = ['Food', 'Rent'];
+    const result = resolveCategory(list, 'food');
+    expect(result.name).toBe('Food');
+    expect(result.list).toBe(list);
+  });
+
+  it('blank input resolves to null', () => {
+    expect(resolveCategory(['Food'], '   ')).toEqual({ list: ['Food'], name: null });
+  });
+});
+
+describe('bringToFront', () => {
+  it('moves the name to index 0, keeping the rest in order', () => {
+    expect(bringToFront(['Food', 'Transport', 'Bills'], 'Bills')).toEqual(['Bills', 'Food', 'Transport']);
+  });
+
+  it('returns the same list when absent or already first', () => {
+    const list = ['Food', 'Rent'];
+    expect(bringToFront(list, 'Food')).toBe(list);
+    expect(bringToFront(list, 'Nope')).toBe(list);
+  });
+});
 
 describe('addCategory', () => {
   it('appends a trimmed name', () => {
