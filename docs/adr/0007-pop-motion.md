@@ -4,6 +4,8 @@
 - **Amends:** [ADR-0003](0003-motion-system.md) — "nothing decorates" is relaxed;
   "nothing loops" still holds except the AI orb (ADR-0003 amendment) and the
   launch loader below.
+- **Amended 2026-12-04 (device check, build 76):** keypad keys are flat again
+  ("raised keys on calc are unnecessary"); sink stays on primary CTAs only.
 - **Source:** PRD [suito-1.2](../prd/suito-1.2.md); owner picks in the Motion Lab
   (`P-C · S-C · V-C · L-A · M-B · T-C`), modelled on the owner's Kanpai and
   wikirace-jp apps.
