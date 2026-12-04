@@ -76,6 +76,11 @@ async function expectEveryButtonAccessible(
     expect(buttons.length, `${id} should expose at least one button`).toBeGreaterThan(0);
 
     for (const button of buttons) {
+      // The category chip row scrolls horizontally by design; its trailing
+      // "+ New" chip (C-C, PRD suito-1.2) is reached by that scroll, not by
+      // the sheet growing, so it is exempt like the radio chips beside it.
+      const inChipRow = await button.evaluate((el) => el.closest('[data-testid="entry-categories"]') != null);
+      if (inChipRow) continue;
       const box = (await button.boundingBox())!;
       const label = (await button.getAttribute('aria-label')) ?? 'unlabelled button';
       expect(box.x, `${label} should not clip on the left`).toBeGreaterThanOrEqual(surfaceBox.x);

@@ -39,17 +39,27 @@ import {
   type TxType,
   type WeekendShift,
 } from '../domain';
+import { formatChain, previewValue, splitExpression } from '../domain/keypad';
+import { bringToFront, resolveCategory } from '../domain/categories';
 import { detectLanguage, strings } from '../i18n';
 import { useAi } from '../ai/AiProvider';
 import type { ParsedEntry, ParseContext } from '../ai/contract';
+import { suggestCategory, type SuggestHistoryItem } from '../ai/categorySuggest';
 import { AiEntryLine, AI_ENTRY_LINE_HEIGHT } from '../ui/AiEntryLine';
 import { CategoryChips, Keypad, PressScale, SegmentedToggle } from '../ui';
+import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import {
   useTheme,
+  useMotion,
   metrics,
   glowFor,
   heroAmountSize,
   mono,
+  springs,
+  durations,
+  withAppSequence,
+  withAppSpring,
+  withAppTiming,
   Txt,
   type Tone,
 } from '../theme';
@@ -89,6 +99,13 @@ interface EntrySheetProps {
   /** Reports intrinsic form height so the host can grow with conditional rows. */
   onContentHeightChange?: (height: number) => void;
   /**
+   * C-C: a category typed into the "+ New" chip. The host persists it into
+   * that type's list; the sheet shows and selects it straight away regardless.
+   */
+  onAddCategory?: (type: TxType, name: string) => void;
+  /** C-C: past entries for the note → category suggestion (history heuristic). */
+  history?: readonly SuggestHistoryItem[];
+  /**
    * Scrollable wrapper for the form body (#44 pattern, as Settings/Budgets
    * already do). Defaults to RN's plain `ScrollView` so this file's standalone
    * tests render outside a bottom sheet; the real app swaps in gorhom's
@@ -119,6 +136,30 @@ const REPEAT_LABEL: Record<Repeat, string> = strings.entry.repeatLabels;
 // Cycle order starts at 'after' (Move to Monday) — the design default (§7).
 const SHIFT_ORDER: WeekendShift[] = ['after', 'before', 'off'];
 const SHIFT_LABEL: Record<WeekendShift, string> = strings.entry.weekendLabels;
+
+const NO_HISTORY: readonly SuggestHistoryItem[] = [];
+
+/** C-C: how long the note must rest before the suggestion re-runs. */
+export const SUGGEST_DEBOUNCE_MS = 400;
+
+/**
+ * K-D: the chain line and the preview/caption slot are always laid out (empty
+ * or not) at a height that scales with the form, so the form does not grow
+ * mid-sum and the fit loop does not shrink the keys under the finger. Floors
+ * keep the text legible.
+ */
+const sideRow = (scale: number) => ({
+  height: Math.max(12, Math.round(18 * scale)),
+  fontSize: Math.max(11, Math.round(14 * scale)),
+});
+/**
+ * Hero line box as a multiple of its font size. The mono face's default line
+ * box is ~1.3em, most of it empty leading above the digits and descender room
+ * below them (¥ and digits have no descenders); trimming it pays for the chain
+ * line and preview without shrinking the keypad. 0.95em still contains the
+ * digit ink on web; verify on device that iOS does not clip the glyph tops.
+ */
+const HERO_LINE_HEIGHT = 0.95;
 
 const next = <T,>(order: T[], value: T): T =>
   order[(order.indexOf(value) + 1) % order.length];
@@ -276,9 +317,12 @@ export function EntrySheet({
   onDelete,
   onClose,
   onContentHeightChange,
+  onAddCategory,
+  history = NO_HISTORY,
   ScrollContainer = ScrollView as ComponentType<ScrollContainerProps>,
 }: EntrySheetProps) {
   const { colors } = useTheme();
+  const { enabled: motionEnabled } = useMotion();
   const { ai, availability } = useAi();
   // Plain-words entry (ADR-0006): new entries only, on-device model only.
   // Everywhere else the sheet is exactly what it was.
@@ -323,13 +367,31 @@ export function EntrySheet({
   // and dismisses the sheet.
   const [saving, setSaving] = useState(false);
   const isEditing = editing != null;
-  const catsFor = (t: TxType) => (t === 'income' ? incCats : expCats);
+  // Categories typed into "+ New" during this sheet, kept locally so the chip
+  // appears and is selected at once, whether or not the host echoes it back.
+  const [addedCats, setAddedCats] = useState<Record<TxType, string[]>>({ expense: [], income: [] });
+  const catsFor = (t: TxType) =>
+    addedCats[t].reduce(
+      (list, name) => resolveCategory(list, name).list,
+      t === 'income' ? incCats : expCats,
+    );
   const [txType, setTxType] = useState<TxType>(initialDraft?.type ?? editing?.type ?? 'expense');
   const [amountStr, setAmountStr] = useState(initialDraft?.amountStr ?? (editing ? String(editing.amount) : ''));
   const [category, setCategory] = useState(
     () => initialDraft?.category ?? editing?.category ?? catsFor(editing?.type ?? 'expense')[0],
   );
   const [note, setNote] = useState(initialDraft?.note ?? editing?.note ?? '');
+  // C-C suggestion state. `suggested` is the chip the note picked (marked with
+  // the label and shown first); `userPicked` latches on any manual chip tap and
+  // stops auto-picks for the rest of this sheet. Suggestions run for new
+  // entries only, and only once the note was typed or arrived from a parse, so
+  // opening an existing entry never re-categorises it.
+  const [suggested, setSuggested] = useState<string | null>(null);
+  const [front, setFront] = useState<string | null>(null);
+  const userPicked = useRef(false);
+  const [noteTouched, setNoteTouched] = useState(false);
+  const lastParsed = useRef<ParsedEntry | null>(null);
+  const canSuggest = editing == null && !repeatManagement;
   const [repeat, setRepeat] = useState<Repeat>(
     initialDraft?.repeat ?? initialRepeat ?? editing?.repeat ?? 'never',
   );
@@ -355,7 +417,17 @@ export function EntrySheet({
     enteredDate !== null &&
     enteredTime !== null &&
     (!repeatManagement || categoryIsCurrent);
-  const heroText = yen(value, symbol);
+  // K-D: the hero is the operand being typed (or the pending operator, dimmed);
+  // everything before it is the chain line; the total is the preview.
+  const expression = splitExpression(amountStr);
+  const heroText = expression.pendingOperator
+    ? expression.current
+    : yen(Number(expression.current || 0), symbol);
+  const chainText = formatChain(expression.chain);
+  const preview = previewValue(amountStr);
+  const heroSize = Math.round(heroAmountSize(heroText) * scale);
+  const side = sideRow(scale);
+  const showSuggestedLabel = suggested != null && suggested === category;
   const showWeekend = repeat === 'monthly' || repeat === 'yearly';
   const editsSeries =
     isEditing && ((editing.repeat ?? 'never') !== 'never' || repeat !== 'never');
@@ -382,7 +454,64 @@ export function EntrySheet({
     setTxType(nextType);
     // Keep the selected category valid for the new type's list.
     if (!catsFor(nextType).includes(category)) setCategory(catsFor(nextType)[0]);
+    setSuggested(null);
   };
+
+  // K-D pop: the hero springs whenever a token is added or removed.
+  const heroScale = useSharedValue(1);
+  const prevTokens = useRef(expression.tokenCount);
+  useEffect(() => {
+    if (prevTokens.current === expression.tokenCount) return;
+    prevTokens.current = expression.tokenCount;
+    if (!motionEnabled) return;
+    heroScale.value = withAppSequence(
+      withAppTiming(1.08, { duration: durations.instant }),
+      withAppSpring(1, springs.pop),
+    );
+  }, [expression.tokenCount, motionEnabled, heroScale]);
+  const heroStyle = useAnimatedStyle(() => ({ transform: [{ scale: heroScale.value }] }));
+
+  const pickCategory = (cat: string) => {
+    userPicked.current = true;
+    setSuggested(null);
+    setCategory(cat);
+  };
+
+  const addCategory = (typed: string) => {
+    const { list, name } = resolveCategory(catsFor(txType), typed);
+    if (!name) return;
+    if (list !== catsFor(txType)) {
+      setAddedCats((prev) => ({ ...prev, [txType]: [...prev[txType], name] }));
+      onAddCategory?.(txType, name);
+    }
+    pickCategory(name);
+  };
+
+  // C-C: as the note settles, pick the most likely existing category.
+  const cats = catsFor(txType);
+  const catsKey = cats.join('\u0000');
+  useEffect(() => {
+    if (!canSuggest || !noteTouched || userPicked.current) return undefined;
+    const timer = setTimeout(() => {
+      if (userPicked.current) return;
+      const pick = suggestCategory({
+        note,
+        type: txType,
+        categories: cats,
+        history,
+        parsed: lastParsed.current,
+      });
+      if (!pick || pick === category) return;
+      setCategory(pick);
+      setSuggested(pick);
+      setFront(pick);
+    }, SUGGEST_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+    // `cats` is keyed by `catsKey`; `category` is read, not a trigger (a
+    // suggestion setting it must not re-run the suggestion).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [note, txType, catsKey, history, canSuggest, noteTouched]);
+  const displayCats = front && cats.includes(front) ? bringToFront(cats, front) : cats;
 
   // jumpToToday(): the quick "Today" action shared by both date UIs — the
   // native iOS spinner and the web/Android text fields. Keeps the entered
@@ -401,6 +530,9 @@ export function EntrySheet({
   // applyParsed(): a model parse fills whatever it found and leaves the rest
   // as the user had it. Nothing is saved; the user still taps the CTA.
   const applyParsed = (parsed: ParsedEntry) => {
+    // The on-device parse is the strongest suggestion signal (C-C step 2).
+    lastParsed.current = parsed;
+    setNoteTouched(true);
     const nextType = parsed.type ?? txType;
     if (nextType !== txType) setTxType(nextType);
     const cats = catsFor(nextType);
@@ -486,28 +618,76 @@ export function EntrySheet({
         />
       )}
 
-      <View style={styles.amountBlock}>
-        <Txt
-          variant="heroAmount"
-          tone={txType === 'income' ? 'positive' : 'ink'}
-            style={{ fontSize: Math.round(heroAmountSize(heroText) * scale) }}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-        >
-          {heroText}
-        </Txt>
-        {showAmountCaption && (
-          <Txt variant="microLabel" tone="dim">
-            {txType === 'income' ? strings.common.income : strings.common.expense}
+      <View testID="entry-amount" style={styles.amountBlock}>
+        {/* Chain line: always laid out at a fixed height, empty or not, so
+            typing an operator never grows the form under the finger. */}
+        <View style={[styles.sideRow, { height: side.height }]}>
+          <Txt
+            testID="entry-chain"
+            variant="inlineAmount"
+            tone="dim"
+            numberOfLines={1}
+            style={{ fontSize: side.fontSize, lineHeight: side.height }}
+          >
+            {chainText}
           </Txt>
-        )}
+        </View>
+        <Animated.View style={heroStyle}>
+          <Txt
+            testID="entry-hero"
+            variant="heroAmount"
+            tone={expression.pendingOperator ? 'faint' : txType === 'income' ? 'positive' : 'ink'}
+            style={{ fontSize: heroSize, lineHeight: Math.round(heroSize * HERO_LINE_HEIGHT) }}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
+            {heroText}
+          </Txt>
+        </Animated.View>
+        <View style={[styles.sideRow, { height: side.height }]}>
+          {preview !== null ? (
+            <Txt
+              testID="entry-preview"
+              variant="inlineAmount"
+              tone="positive"
+              style={{ fontSize: side.fontSize, lineHeight: side.height }}
+              accessibilityLabel={`${strings.entry.amountPreview} ${yen(preview, symbol)}`}
+            >
+              {`= ${yen(preview, symbol)}`}
+            </Txt>
+          ) : (
+            showAmountCaption && (
+              <Txt variant="microLabel" tone="dim">
+                {txType === 'income' ? strings.common.income : strings.common.expense}
+              </Txt>
+            )
+          )}
+        </View>
       </View>
 
-      <CategoryChips
-        categories={catsFor(txType)}
-        selected={category}
-        onSelect={setCategory}
-      />
+      {/* The suggestion label sits in the form gap above the chips (negative
+          top margin) so showing it costs a few points, not a whole row. */}
+      <View
+        testID="entry-categories"
+        style={[styles.categories, showSuggestedLabel && { marginTop: -gap }]}
+      >
+        {showSuggestedLabel && (
+          <Txt
+            variant="secondary"
+            tone="positive"
+            numberOfLines={1}
+            style={[styles.suggestedLabel, { fontSize: Math.max(10, side.fontSize - 2), lineHeight: side.height - 1 }]}
+          >
+            {strings.entry.suggestedFromNote}
+          </Txt>
+        )}
+        <CategoryChips
+          categories={displayCats}
+          selected={category}
+          onSelect={pickCategory}
+          onAdd={repeatManagement ? undefined : addCategory}
+        />
+      </View>
       {repeatManagement && !categoryIsCurrent && (
         <Txt variant="secondary" tone="negative" style={styles.categoryWarning}>
           {strings.repeats.chooseCurrentCategory}
@@ -632,7 +812,10 @@ export function EntrySheet({
           </Txt>
           <TextInput
             value={note}
-            onChangeText={setNote}
+            onChangeText={(text) => {
+              setNote(text);
+              setNoteTouched(true);
+            }}
             placeholder={strings.entry.notePlaceholder}
             placeholderTextColor={colors.dim}
             accessibilityLabel={strings.entry.noteRowLabel}
@@ -790,7 +973,10 @@ const styles = StyleSheet.create({
   },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   toggleWrap: { flex: 1 },
-  amountBlock: { alignItems: 'center', gap: 6, paddingVertical: 2 },
+  amountBlock: { alignItems: 'center', paddingVertical: 2 },
+  sideRow: { justifyContent: 'center' },
+  categories: { gap: 2 },
+  suggestedLabel: { paddingLeft: 2 },
   rowsCard: {
     borderRadius: metrics.heroRadius,
     paddingHorizontal: 14,

@@ -1284,6 +1284,13 @@ function Shell({
             onDelete={handleDelete}
             onClose={sheet === 'repeat-entry' ? openRepeats : closeSheet}
             onContentHeightChange={setEntryContentHeight}
+            history={state.entries}
+            onAddCategory={(type, name) => {
+              // EntrySheet already resolved trim/dedupe (domain resolveCategory).
+              const list = type === 'income' ? state.incCats : state.expCats;
+              if (list.some((c) => c.toLowerCase() === name.toLowerCase())) return;
+              update(type === 'income' ? { incCats: [...list, name] } : { expCats: [...list, name] });
+            }}
             ScrollContainer={BottomSheetScrollView}
             />
           }

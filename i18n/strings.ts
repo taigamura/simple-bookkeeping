@@ -119,6 +119,14 @@ export interface Strings {
     deleteRecurringMessage: string;
     deleteOnlyThis: string;
     deleteThisAndFuture: string;
+    /** C-C: the dashed chip that turns into an inline field. */
+    newCategoryChip: string;
+    /** C-C: a11y label for that chip and its field. */
+    newCategoryLabel: string;
+    /** C-C: marker above the chips when the note picked the category. */
+    suggestedFromNote: string;
+    /** K-D: a11y label for the `= ¥total` preview line. */
+    amountPreview: string;
   };
   settings: {
     appearance: string;
@@ -451,6 +459,10 @@ export const en: Strings = {
     deleteRecurringMessage: 'Choose whether to delete only this occurrence or this and all future repeats.',
     deleteOnlyThis: 'Delete only this',
     deleteThisAndFuture: 'Delete this and future',
+    newCategoryChip: '+ New',
+    newCategoryLabel: 'New category',
+    suggestedFromNote: '✦ Suggested from your note',
+    amountPreview: 'Total',
   },
   settings: {
     appearance: 'Appearance',
@@ -801,6 +813,10 @@ export const ja: Strings = {
     deleteRecurringMessage: 'この回だけ、またはこの回以降のすべてを削除できます。',
     deleteOnlyThis: 'この回だけ削除',
     deleteThisAndFuture: 'この回以降を削除',
+    newCategoryChip: '＋ 新規',
+    newCategoryLabel: '新しいカテゴリ',
+    suggestedFromNote: '✦ メモから提案',
+    amountPreview: '合計',
   },
   settings: {
     appearance: '外観',
