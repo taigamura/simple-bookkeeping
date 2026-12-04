@@ -1,12 +1,12 @@
 /**
  * The AdMob banner itself (ADR-0009), ported from Kanpai's `BannerAdSlot`.
- * Root owns placement (`bannerDock` in Root.tsx: one dock above the tab bar
- * and its accessory, hidden under sheets); this only fills the 320×50 box.
+ * Root owns placement (`bannerDock` in Root.tsx: one dock at the top of both tabs,
+ * under the safe area, hidden under sheets); this only fills the 320×50 box.
  *
  * - Non-personalized only (`AD_REQUEST_OPTIONS`): no ATT prompt, no IDFA.
  * - No native module (Jest, Expo Go, stale dev client) → nothing renders.
  * - No fill / error → `onFailed`, and Root collapses the band so no empty
- *   gap is left above the bar for the rest of the session.
+ *   gap is left at the top for the rest of the session.
  *
  * Web renders a same-size placeholder instead (BannerAdSlot.web.tsx).
  */

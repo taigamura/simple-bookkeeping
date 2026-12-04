@@ -164,8 +164,8 @@ export const type = {
   /** Entry-sheet amount. Size shrinks by digit length — use heroAmountSize(). */
   heroAmount: {
     fontFamily: mono.semibold,
-    fontSize: 66,
-    letterSpacing: -2.64, // -.04em @ 66
+    fontSize: 54,
+    letterSpacing: -2.16, // -.04em @ 54
   },
   /** Summary net figure. */
   summaryNet: {
@@ -246,13 +246,15 @@ export type TypeVariant = keyof typeof type;
 
 /**
  * Hero amount font size shrinks as the number grows so long amounts still fit.
- * Mirrors the prototype's length-based step-down (66 → 58 → 46).
+ * The prototype's length-based step-down (66 → 58 → 46), scaled −18% after
+ * the build-78 device check (2026-12-04) so the hero can keep the font's full
+ * line box without clipping and still fit the Entry sheet (ADR-0004).
  */
 export const heroAmountSize = (text: string): number => {
   const len = text.length;
-  if (len <= 6) return 66;
-  if (len <= 9) return 58;
-  return 46;
+  if (len <= 6) return 54;
+  if (len <= 9) return 48;
+  return 38;
 };
 
 /**

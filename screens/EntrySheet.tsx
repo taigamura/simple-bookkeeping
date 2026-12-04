@@ -155,15 +155,13 @@ const sideRow = (scale: number) => ({
   fontSize: Math.max(11, Math.round(14 * scale)),
 });
 /**
- * Hero line box as a multiple of its font size. The mono face's default line
- * box is ~1.3em, most of it empty leading above the digits and descender room
- * below them (¥ and digits have no descenders); trimming it pays for the chain
- * line and preview without shrinking the keypad. 0.95em read as crammed on a
- * real iPhone (owner, 2026-12-04), so it is 1.08em with a gap above and below.
+ * Hero line box as a multiple of its font size: JetBrains Mono's own box
+ * (hhea ascender 1020 + descender 300 per 1000 em, no line gap). Anything
+ * tighter clipped the ¥, digit and comma tops/bottoms on a real iPhone
+ * (1.08em / 0.95em in build 78, owner 2026-12-04), so the hero never trims
+ * it; it is smaller instead (heroAmountSize, −18%), which paid for the box.
  */
-const HERO_LINE_HEIGHT = 1.08;
-/** Compact forms (fit loop below 0.9) fall back to the tight line box. */
-const HERO_LINE_HEIGHT_COMPACT = 0.95;
+const HERO_LINE_HEIGHT = 1.32;
 
 const next = <T,>(order: T[], value: T): T =>
   order[(order.indexOf(value) + 1) % order.length];
@@ -429,7 +427,12 @@ export function EntrySheet({
     : yen(Number(expression.current || 0), symbol);
   const chainText = formatChain(expression.chain);
   const preview = previewValue(amountStr);
-  const heroSize = Math.round(heroAmountSize(heroText) * scale);
+  // The hero keeps its full line box at every scale (no clipping), so on the
+  // tightest forms it gives up a little more size instead: ×1 at full scale
+  // easing to ×0.85 at the floor, still well above every other figure.
+  const heroSize = Math.round(
+    heroAmountSize(heroText) * scale * (0.85 + 0.3 * (Math.min(1, scale) - MIN_COMPACT_SCALE)),
+  );
   const side = sideRow(scale);
   const showSuggestedLabel = suggested != null && suggested === category;
   const showWeekend = repeat === 'monthly' || repeat === 'yearly';
@@ -643,7 +646,8 @@ export function EntrySheet({
             tone={expression.pendingOperator ? 'faint' : txType === 'income' ? 'positive' : 'ink'}
             style={{
               fontSize: heroSize,
-              lineHeight: Math.round(heroSize * (scale >= 0.9 ? HERO_LINE_HEIGHT : HERO_LINE_HEIGHT_COMPACT)),
+              letterSpacing: -0.04 * heroSize,
+              lineHeight: Math.ceil(heroSize * HERO_LINE_HEIGHT),
             }}
             numberOfLines={1}
             adjustsFontSizeToFit

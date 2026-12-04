@@ -745,7 +745,7 @@ export const en: Strings = {
   },
   ads: {
     section: 'Ads',
-    sectionHint: 'One small banner above the tab bar. Remove it for good with a one-time purchase.',
+    sectionHint: 'One small banner at the top of the screen. Remove it for good with a one-time purchase.',
     removeAds: 'Remove ads',
     priceLoading: '…',
     owned: 'Ads removed. Thank you!',
@@ -1105,7 +1105,7 @@ export const ja: Strings = {
   },
   ads: {
     section: '広告',
-    sectionHint: 'タブバーの上に小さなバナーがひとつ。一度の購入でずっと非表示にできます。',
+    sectionHint: '画面の上に小さなバナーがひとつ。一度の購入でずっと非表示にできます。',
     removeAds: '広告を削除',
     priceLoading: '…',
     owned: '広告は削除済みです。ありがとうございます！',

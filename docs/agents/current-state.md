@@ -39,7 +39,10 @@ _Last updated: 2026-12-04 (1.2.0 build 78 on TestFlight)_
   roomier amount stack PR #153, banner ads + Remove ads PR #154;
   `build-1796383004664.ipa`, EAS submission `53dcd87c`). Build 77 failed: parallel
   Kanpai build on the Mac broke React-Core-prebuilt [CP] Copy XCFrameworks; never
-  build two apps at once. Earlier: **1.2.0 build 76 uploaded to TestFlight 2026-12-04** (main `adc20ef` via PR #152,
+  build two apps at once. Build-78 device feedback fixed on
+  `fix/1.2.0-hero-banner-top` (not yet merged/built): Entry hero −18%
+  (54/48/38) with the font's full 1.32em line box (glyphs were clipped), and
+  the banner moved to the top. Earlier: **1.2.0 build 76 uploaded to TestFlight 2026-12-04** (main `adc20ef` via PR #152,
   `build-1796373980192.ipa`, EAS submission `8ce59744`; both targets verified to
   carry `group.com.taigamura.kaji`). No ASC 1.2.0 version yet; not in review.
   PRD #151, `docs/prd/suito-1.2.md`.
@@ -57,7 +60,8 @@ _Last updated: 2026-12-04 (1.2.0 build 78 on TestFlight)_
 ## Recent decisions
 
 - **Banner ads + Remove ads (ADR-0009, 2026-12-04, for 1.2.0):** one 320×50
-  banner above the tab bar (+ orb strip) on both tabs, hidden under sheets and
+  banner at the TOP of both tabs (under the safe area, above the header;
+  moved from above the tab bar after the build-78 device check), hidden under sheets and
   until first-launch moments are done; NPA only, no ATT; ¥300 non-consumable
   `com.taigamura.kaji.removeads` + Restore in Settings. Real AdMob
   ids in release (`platform/adConfig.ts`); Google's test banner unit in __DEV__.
