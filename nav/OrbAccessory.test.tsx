@@ -23,7 +23,19 @@ import { createFakeSuitoAi } from '../ai/fake';
 import { MIN_HOLD_MS } from '../ai/useVoiceEntry';
 import { strings } from '../i18n';
 import { AskSheet } from '../screens/AskSheet';
-import { DEFAULT_STATE } from '../store/schema';
+import { DEFAULT_STATE as SCHEMA_DEFAULT_STATE } from '../store/schema';
+
+// 1.2.0 moments already settled (switch sheet seen, first entry celebrated,
+// this month's open recorded) so the orb is reachable, as in Root.test.tsx.
+const NOW = new Date();
+const DEFAULT_STATE = {
+  ...SCHEMA_DEFAULT_STATE,
+  moments: {
+    switchSheetSeen: true,
+    seen: ['first-entry'],
+    lastOpenMonth: `${NOW.getFullYear()}-${String(NOW.getMonth() + 1).padStart(2, '0')}`,
+  },
+};
 import { ThemeProvider } from '../theme';
 import { Root } from './Root';
 
