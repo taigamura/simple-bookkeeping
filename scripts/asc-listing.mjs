@@ -58,6 +58,7 @@ const VERSION_FIELDS = {
   description: 'description',
   promoText: 'promotionalText',
   supportUrl: 'supportUrl',
+  marketingUrl: 'marketingUrl',
   releaseNotes: 'whatsNew',
 };
 
