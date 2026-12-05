@@ -199,7 +199,21 @@ test('Summary: the same banner at the top; the header and the scroll start below
   await page.evaluate(() => {
     for (const el of document.querySelectorAll('[data-testid="summary-scroll"]')) el.scrollTop = 0;
   });
-  await page.waitForTimeout(400);
+  // The category bars grow in; on a slow CI runner they were still mid-grow at
+  // 400ms (2026-12-05). Wait until every bar's width holds still across frames.
+  const barWidths = () =>
+    page.evaluate(() =>
+      Array.from(document.querySelectorAll('[data-testid="summary-scroll"] div'))
+        .map((el) => Math.round((el as HTMLElement).getBoundingClientRect().width))
+        .join(','),
+    );
+  await expect
+    .poll(async () => {
+      const a = await barWidths();
+      await page.waitForTimeout(250);
+      return a === (await barWidths());
+    }, { timeout: 8000 })
+    .toBe(true);
   await expect(page).toHaveScreenshot('ads-summary.png', { maxDiffPixelRatio: 0.01 });
 });
 
