@@ -5,7 +5,7 @@ Claude session by `.claude/hooks/session-context.sh`. **Update it in the same
 change whenever a release ships, a decision lands, or an open item closes.**
 Keep it under ~60 lines; durable reasoning belongs in `docs/adr/`.
 
-_Last updated: 2026-12-04 (1.2.0 build 78 on TestFlight)_
+_Last updated: 2026-12-05 (1.2.0 build 79 on TestFlight)_
 
 ## Release
 
@@ -35,6 +35,10 @@ _Last updated: 2026-12-04 (1.2.0 build 78 on TestFlight)_
   `attributes.submitted: true` with the relationship; it returned 500 but the
   link stuck, so verify with GET). Event PUBLISHED; rating prompt (expo-store-review) in build 74.
   Launch post drafts in `docs/marketing/launch-1.1/` (not posted).
+- **1.2.0 build 79 uploaded to TestFlight 2026-12-05** (main `a6f6c99`, PR #156: smaller
+  hero amount 54/48/38pt + full line box, banner moved to the top; EAS submission
+  `0bb74ae9`, ASC state VALID). Next: owner device check, then create the 1.2.0
+  version, push listing (marketing URL), attach build + Remove ads IAP, submit.
 - **1.2.0 build 78 uploaded to TestFlight 2026-12-04** (main `cacdb41`: flat keypad,
   roomier amount stack PR #153, banner ads + Remove ads PR #154;
   `build-1796383004664.ipa`, EAS submission `53dcd87c`). Build 77 failed: parallel
