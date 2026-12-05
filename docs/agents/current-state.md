@@ -5,7 +5,7 @@ Claude session by `.claude/hooks/session-context.sh`. **Update it in the same
 change whenever a release ships, a decision lands, or an open item closes.**
 Keep it under ~60 lines; durable reasoning belongs in `docs/adr/`.
 
-_Last updated: 2026-12-05 (1.2.0 build 79 on TestFlight)_
+_Last updated: 2026-12-05 (1.2.0 build 79 + Remove ads in review)_
 
 ## Release
 
@@ -35,6 +35,13 @@ _Last updated: 2026-12-05 (1.2.0 build 79 on TestFlight)_
   `attributes.submitted: true` with the relationship; it returned 500 but the
   link stuck, so verify with GET). Event PUBLISHED; rating prompt (expo-store-review) in build 74.
   Launch post drafts in `docs/marketing/launch-1.1/` (not posted).
+- **1.2.0 (build 79) SUBMITTED 2026-12-05, WAITING_FOR_REVIEW, releaseType
+  AFTER_APPROVAL** (version `6755f70b`, review submission `c6e4c406`) together with
+  the first IAP "Remove ads" `com.taigamura.kaji.removeads` (¥300). The first
+  non-consumable can't be submitted via the API (FIRST_NON_CONSUMABLE_MUST_BE_
+  SUBMITTED_ON_VERSION): it was added with the web UI's "Add for Review" on the IAP
+  page, then the version added to the same draft. Listing pushed (PR #157): no
+  more "no ads" claims, marketing URL set (AdMob app-ads.txt verification next).
 - **1.2.0 build 79 uploaded to TestFlight 2026-12-05** (main `a6f6c99`, PR #156: smaller
   hero amount 54/48/38pt + full line box, banner moved to the top; EAS submission
   `0bb74ae9`, ASC state VALID). Next: owner device check, then create the 1.2.0
