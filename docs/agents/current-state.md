@@ -123,6 +123,8 @@ _Last updated: 2026-12-05 (1.2.0 build 79 + Remove ads in review)_
 
 ## Open items
 
+- **Measure the 2026-12-07 social post** (Suito Short JA+EN on X + Instagram, ~23:30 JST): compare ASC App Analytics 11/30-12/06 vs 12/07-12/13 (downloads, page views, web referrers x.com/instagram), JP vs other territories; API can't (Analytics 403, no Sales role). Steps + baseline: `docs/marketing/social-posts.md`.
+
 - App Privacy published 2026-12-04 (ads data, not linked, no tracking; `docs/app-privacy.md`); privacy policy updated. AdMob app `~6208124505` added; verification waits for the 1.2.0 listing push (marketing URL).
 
 - app-ads.txt: set ASC marketing URL to https://taigamura.github.io/simple-bookkeeping/
