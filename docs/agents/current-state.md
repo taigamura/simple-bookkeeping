@@ -5,7 +5,7 @@ Claude session by `.claude/hooks/session-context.sh`. **Update it in the same
 change whenever a release ships, a decision lands, or an open item closes.**
 Keep it under ~60 lines; durable reasoning belongs in `docs/adr/`.
 
-_Last updated: 2026-12-05 (1.2.0 build 79 + Remove ads in review)_
+_Last updated: 2026-12-09 (1.2.0 resubmitted after 2.3.6 age-rating rejection)_
 
 ## Release
 
@@ -35,6 +35,13 @@ _Last updated: 2026-12-05 (1.2.0 build 79 + Remove ads in review)_
   `attributes.submitted: true` with the relationship; it returned 500 but the
   link stuck, so verify with GET). Event PUBLISHED; rating prompt (expo-store-review) in build 74.
   Launch post drafts in `docs/marketing/launch-1.1/` (not posted).
+- **2026-12-09: 1.2.0 REJECTED** by App Review (app-trends status check; 1.1.0 still live). Reason not fetched: read ASC Resolution Center, fix, resubmit.
+- **1.2.0 REJECTED 2026-12-09 (2.3.6 Accurate Metadata, automated): app shows ads
+  but the Age Rating "Advertising" descriptor was No.** Fix: `advertising: true` via
+  PATCH `/v1/ageRatingDeclarations/{appInfo e3c3ef5f}` (works via API), plus the
+  web-UI age-rating wizard re-saved (new Shared Location question). Old submission
+  canceled via API; RESUBMITTED with Remove ads in a new submission `ae011c06`
+  (WAITING_FOR_REVIEW). Any future ad/IAP change: check the age rating too.
 - **1.2.0 (build 79) SUBMITTED 2026-12-05, WAITING_FOR_REVIEW, releaseType
   AFTER_APPROVAL** (version `6755f70b`, review submission `c6e4c406`) together with
   the first IAP "Remove ads" `com.taigamura.kaji.removeads` (¥300). The first
