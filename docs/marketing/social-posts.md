@@ -24,6 +24,7 @@ Connect trends later.
 - Earlier weeks were near zero organic per day; no per-day numbers recorded yet.
 
 ### How to check (agent)
+- **Automated: run `/app-trends` (or ask Chief; it runs in Chief's rounds); promo memory = vault `skills/app-trends/promos.jsonl`. The API notes below are superseded: key FM2QG63KF9 has no Sales/Admin (403); analytics come from the signed-in ASC web session (2026-12-08).**
 The ASC API key `FM2QG63KF9` **cannot** read Analytics (403) or Sales reports
 (needs the Sales role + vendor number, neither set up). So:
 1. **Web UI (works today):** with the owner signed in to App Store Connect in the

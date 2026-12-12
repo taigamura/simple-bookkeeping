@@ -35,6 +35,7 @@ _Last updated: 2026-12-09 (1.2.0 resubmitted after 2.3.6 age-rating rejection)_
   `attributes.submitted: true` with the relationship; it returned 500 but the
   link stuck, so verify with GET). Event PUBLISHED; rating prompt (expo-store-review) in build 74.
   Launch post drafts in `docs/marketing/launch-1.1/` (not posted).
+- **2026-12-10: 1.2.0 LIVE** (READY_FOR_SALE, released 2026-12-09 09:52 UTC; app-trends status check). AdMob app readiness Requires review → **Ready** (ad serving enabled).
 - **2026-12-09: 1.2.0 REJECTED** by App Review (app-trends status check; 1.1.0 still live). Reason not fetched: read ASC Resolution Center, fix, resubmit.
 - **1.2.0 REJECTED 2026-12-09 (2.3.6 Accurate Metadata, automated): app shows ads
   but the Age Rating "Advertising" descriptor was No.** Fix: `advertising: true` via
