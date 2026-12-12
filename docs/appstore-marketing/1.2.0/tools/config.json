@@ -1,0 +1,31 @@
+{
+  "host": "http://127.0.0.1:8791",
+  "panelTemplate": "/home/taigamura/.claude/skills/appstore-marketing/assets/panel-template.html",
+  "srcDir": "/tmp/claude-1000/-home-taigamura-dev/10800ae3-a77e-47d5-94a5-318ff5ef350f/scratchpad/shots/src",
+  "outDir": "/tmp/claude-1000/-home-taigamura-dev/10800ae3-a77e-47d5-94a5-318ff5ef350f/scratchpad/shots/out",
+  "sizes": { "6.9-inch": [1320, 2868], "6.7-inch": [1284, 2778] },
+  "langs": {
+    "en": {
+      "font": "'Liberation Sans','Helvetica Neue',Arial,sans-serif",
+      "panels": [
+        ["en-1-keypad", "See the <span class=\"hl\">whole sum</span><br>as you type", "Sums like 2,990 + 1,990 × 2, totaled as you type"],
+        ["en-2-widgets", "Your month on the<br><span class=\"hl\">Home Screen</span>", "Home Screen, Lock Screen and Control Center"],
+        ["en-3-voice", "Hold and <span class=\"hl\">speak</span><br>to add an entry", "Your words become an entry, right on your iPhone"],
+        ["en-4-receipt", "<span class=\"hl\">Snap</span> a receipt,<br>skip the typing", "Total, date and store, read on your iPhone"],
+        ["en-5-calendar", "A calendar that<br><span class=\"hl\">looks ahead</span>", "Month-end forecast and repeat suggestions"],
+        ["en-6-recap", "Share your month,<br><span class=\"hl\">not your numbers</span>", "Percentages only, unless you choose amounts"]
+      ]
+    },
+    "ja": {
+      "font": "'Meiryo','Meiryo UI','Noto Sans CJK JP','Liberation Sans',sans-serif",
+      "panels": [
+        ["ja-1-keypad", "<span class=\"hl\">計算式</span>のまま<br>入力できる", "合計がすぐ見える。カテゴリはメモから提案"],
+        ["ja-2-widgets", "ホーム画面で<br><span class=\"hl\">今月</span>がわかる", "ホーム画面・ロック画面・コントロールセンター"],
+        ["ja-3-voice", "<span class=\"hl\">話すだけ</span>で<br>記録できる", "長押しして話すだけ。文字起こしもiPhoneの中で"],
+        ["ja-4-receipt", "<span class=\"hl\">レシート</span>を<br>撮るだけ", "合計・日付・店名をiPhoneの中で読み取り"],
+        ["ja-5-calendar", "カレンダーが<br><span class=\"hl\">先を読む</span>", "月末の見込みと、くり返しの提案"],
+        ["ja-6-recap", "月のふりかえりを<br><span class=\"hl\">シェア</span>", "レシート風カード。金額は選んだときだけ"]
+      ]
+    }
+  }
+}

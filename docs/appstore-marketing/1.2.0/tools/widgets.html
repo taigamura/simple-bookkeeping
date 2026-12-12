@@ -1,0 +1,115 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<!--
+  Home Screen with the 1.2 widgets, for the store panel. An HTML recreation of
+  plugins/widgets/SuitoTicketWidget.swift (systemSmall "Ticket bars") and
+  SuitoWeekWidget.swift (systemLarge "Week focus"): same Kippu colours, sizes,
+  labels and formatting (SuitoFormat), fed with the cap.mjs seed for Tue 20 Oct 2026
+  (month total incl. rent on the 27th, budget ¥180,000, today ¥920).
+  Render at 440x956 CSS px, deviceScaleFactor 3 (= 1320x2868). ?lang=en|ja
+  Replace with a real device screenshot when one exists.
+-->
+<style>
+@font-face { font-family: JBM; font-weight: 400; src: url(/home/taigamura/dev/simple-bookkeeping/node_modules/@expo-google-fonts/jetbrains-mono/400Regular/JetBrainsMono_400Regular.ttf); }
+@font-face { font-family: JBM; font-weight: 500; src: url(/home/taigamura/dev/simple-bookkeeping/node_modules/@expo-google-fonts/jetbrains-mono/500Medium/JetBrainsMono_500Medium.ttf); }
+@font-face { font-family: JBM; font-weight: 600; src: url(/home/taigamura/dev/simple-bookkeeping/node_modules/@expo-google-fonts/jetbrains-mono/600SemiBold/JetBrainsMono_600SemiBold.ttf); }
+@font-face { font-family: JBM; font-weight: 700; src: url(/home/taigamura/dev/simple-bookkeeping/node_modules/@expo-google-fonts/jetbrains-mono/700Bold/JetBrainsMono_700Bold.ttf); }
+:root { --blue:#2B33E8; --deep:#1E2499; --ground:#FFFFFF; --ink:#16161A; --muted:#65656E; --track:rgba(22,22,26,.08); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 440px; height: 956px; overflow: hidden; }
+body { font-family: 'Liberation Sans', 'Meiryo', sans-serif; -webkit-font-smoothing: antialiased;
+  background: radial-gradient(120% 70% at 15% 0%, #C9CCFF 0%, transparent 60%),
+              radial-gradient(110% 70% at 100% 100%, #8E95FF 0%, transparent 65%),
+              linear-gradient(170deg, #E9EAFF 0%, #B4B9FF 55%, #6A71F2 100%); }
+body.ja { font-family: 'Meiryo', 'Liberation Sans', sans-serif; }
+.mono { font-family: JBM, monospace; font-variant-numeric: tabular-nums; }
+[hidden] { display: none !important; }
+.status { position: absolute; top: 0; left: 0; right: 0; height: 62px; display: flex; align-items: center; justify-content: space-between; padding: 6px 34px 0 52px; color: #000; }
+.status .t { font-weight: 700; font-size: 17px; }
+.island { position: absolute; top: 11px; left: 50%; width: 125px; height: 37px; margin-left: -62.5px; background: #000; border-radius: 20px; }
+.w { position: absolute; background: var(--ground); border-radius: 23px; box-shadow: 0 8px 30px rgba(20,22,90,.18); }
+.large { left: 38px; top: 86px; width: 364px; height: 382px; padding: 16px; }
+.small { left: 38px; top: 500px; width: 170px; height: 170px; padding: 16px; display: flex; flex-direction: column; }
+.icon { position: absolute; left: 270px; top: 500px; width: 64px; text-align: center; }
+.icon img { width: 64px; height: 64px; border-radius: 15px; box-shadow: 0 4px 14px rgba(20,22,90,.2); display: block; }
+.icon span { display: block; margin-top: 5px; font-size: 12px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.35); }
+.bar { position: relative; height: 12px; border-radius: 6px; background: var(--track); overflow: hidden; }
+.bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; }
+.hdr { display: flex; align-items: baseline; justify-content: space-between; }
+.wk { display: flex; margin-top: 10px; }
+.wk div { flex: 1; text-align: center; font-size: 11px; font-weight: 700; color: var(--muted); }
+.rows { margin-top: 10px; display: flex; flex-direction: column; gap: 4px; }
+.dim { display: flex; }
+.dim div { flex: 1; text-align: center; min-height: 22px; line-height: 22px; font-size: 12px; color: rgba(22,22,26,.28); }
+.lit { display: flex; gap: 3px; }
+.lit > div { flex: 1; min-height: 50px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--ink); background: var(--track); }
+.lit > div.blank { background: transparent; }
+.lit > div.today { background: var(--blue); color: #fff; }
+.lit b { font-size: 13px; font-weight: 700; }
+.lit small { font-size: 10px; font-weight: 500; }
+</style></head>
+<body>
+<!-- status bar + island come from tools/sb.py like the other panels -->
+<div class="status" hidden><span class="t">9:41</span>
+  <svg width="78" height="14" viewBox="0 0 78 14"><g fill="#000"><rect x="0" y="9" width="3.5" height="5" rx="1"/><rect x="5.5" y="6.5" width="3.5" height="7.5" rx="1"/><rect x="11" y="3.5" width="3.5" height="10.5" rx="1"/><rect x="16.5" y="0.5" width="3.5" height="13.5" rx="1"/>
+  <path d="M33 3.2a11 11 0 0 1 15 0l-1.6 1.7a8.6 8.6 0 0 0-11.8 0z M35.6 6a7.2 7.2 0 0 1 9.8 0l-1.6 1.7a4.9 4.9 0 0 0-6.6 0z M38.2 8.8a3.4 3.4 0 0 1 4.6 0L40.5 11.3z"/>
+  <rect x="52.5" y="1" width="22" height="12" rx="3.5" fill="none" stroke="#000" stroke-opacity=".4"/><rect x="54.5" y="3" width="18" height="8" rx="2"/><rect x="75.5" y="5" width="1.6" height="4" rx=".8" fill-opacity=".45"/></g></svg>
+</div>
+
+<div class="w large" id="large"></div>
+<div class="w small" id="small"></div>
+<div class="icon"><img src="/home/taigamura/dev/.pm-worktrees/simple-bookkeeping-suito-1212-1/assets/icon.png"><span>Suito</span></div>
+<script>
+const ja = new URLSearchParams(location.search).get('lang') === 'ja';
+if (ja) document.body.classList.add('ja');
+// cap.mjs seed, Oct 2026 expense per day (en/ja differ only by the EN-only phone bill on the 15th).
+const M = ja
+  ? { monthTotal: 141220, today: 920, budget: 180000, day: 20, days: 31, firstWeekday: 4, week: [0, 3000, 920, 0, 0, 0, 0] }
+  : { monthTotal: 144200, today: 920, budget: 180000, day: 20, days: 31, firstWeekday: 4, week: [0, 3000, 920, 0, 0, 0, 0] };
+const amount = (v) => '¥' + Math.round(v).toLocaleString('en-US');
+const compact = (v) => { v = Math.round(Math.abs(v)); const t = (x) => { const s = x.toFixed(1); return s.endsWith('.0') ? s.slice(0, -2) : s; };
+  return v < 1000 ? String(v) : v < 10000 ? t(v / 1000) + 'k' : v < 1e6 ? Math.round(v / 1000) + 'k' : t(v / 1e6) + 'M'; };
+const short = ja ? '10月' : 'Oct', long = ja ? '10月' : 'October';
+const ref = ja ? `${short} · 予算 ¥${compact(M.budget)}` : `${short} · of ¥${compact(M.budget)}`;
+const monthF = Math.min(M.monthTotal / M.budget, 1);
+const todayF = Math.min(M.today / (M.budget / Math.max(M.days, 28)), 1);
+document.getElementById('small').innerHTML = `
+  <div style="font-size:11px;font-weight:500;color:var(--muted);white-space:nowrap">${ref}</div>
+  <div class="mono" style="font-size:22px;font-weight:700;color:var(--ink);margin-top:2px">${amount(M.monthTotal)}</div>
+  <div style="flex:1;min-height:8px"></div>
+  <div class="bar"><i style="width:${monthF * 100}%;background:var(--blue)"></i></div>
+  <div style="display:flex;gap:6px;margin-top:6px;align-items:center">
+    <div class="bar" style="flex:1"><i style="width:max(12px, ${todayF * 100}%);background:var(--deep)"></i></div>
+    <div style="width:12px;height:12px;border-radius:6px;background:var(--blue)"></div>
+    <div style="width:26px"></div>
+  </div>
+  <div style="display:flex;gap:4px;margin-top:8px;align-items:baseline">
+    <span style="font-size:11px;font-weight:500;color:var(--muted)">${ja ? '今日' : 'Today'}</span>
+    <span class="mono" style="font-size:12px;font-weight:600;color:var(--ink)">${amount(M.today)}</span>
+  </div>`;
+const wd = ja ? ['日', '月', '火', '水', '木', '金', '土'] : ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+const cells = Array(M.firstWeekday).fill(null).concat(Array.from({ length: M.days }, (_, i) => i + 1));
+while (cells.length % 7) cells.push(null);
+const cur = Math.floor((M.firstWeekday + M.day - 1) / 7);
+let rows = '';
+for (let r = 0; r * 7 < cells.length; r++) {
+  const row = cells.slice(r * 7, r * 7 + 7);
+  if (r === cur) {
+    rows += '<div class="lit">' + row.map((d, i) => {
+      if (!d) return '<div class="blank"></div>';
+      const spent = M.week[i]; const isT = d === M.day;
+      const op = isT ? .9 : d > M.day ? .5 : .75;
+      return `<div class="${isT ? 'today' : ''}"><b class="mono">${d}</b><small class="mono" style="opacity:${op}">${spent > 0 ? compact(spent) : '·'}</small></div>`;
+    }).join('') + '</div>';
+  } else {
+    rows += '<div class="dim">' + row.map((d) => `<div class="mono">${d ?? ''}</div>`).join('') + '</div>';
+  }
+}
+document.getElementById('large').innerHTML = `
+  <div class="hdr"><span style="font-size:17px;font-weight:700;color:var(--ink)">${long}</span>
+    <span class="mono" style="font-size:17px;font-weight:700;color:var(--blue)">${amount(M.monthTotal)}</span></div>
+  <div class="wk">${wd.map((w) => `<div>${w}</div>`).join('')}</div>
+  <div class="rows">${rows}</div>`;
+document.body.dataset.ready = '1';
+</script>
+</body></html>
