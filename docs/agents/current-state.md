@@ -143,7 +143,7 @@ _Last updated: 2026-12-09 (1.2.0 resubmitted after 2.3.6 age-rating rejection)_
   5 min, recap PNG capture (Skia offscreen) + share, all widget families +
   StandBy + control deep link, App Group migration from 1.1.0, "EXPENSE"
   caption tight under large amounts (0.95 line height).
-- JA keywords full (96/100 chars): adding Zaim/乗り換え means dropping one.
+- JA keywords full (98/100 chars): adding Zaim/乗り換え means dropping one. Next version carries the JA subtitle fix (広告なし→シンプル, ウィジェット to keywords; `docs/marketing/aso-1.2.x.md`, pm suito-1212-4): push with `npm run listing -- --push` once a version is editable.
 
 - **Device-verify the orb accessory + voice auto-save on build 75 (live, released unchecked):** strip height/
   `inline` placement when the bar minimizes, `NATIVE_ACCESSORY_CLEARANCE` (56,
