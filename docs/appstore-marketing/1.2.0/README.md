@@ -15,6 +15,9 @@ Also fixes a now-wrong claim: 1.1.0 panel 6 says "No ads / 広告なし", but 1.
 Sizes: `6.9-inch/` 1320×2868, `6.7-inch/` 1284×2778. Contact sheets: `contact-en.png`, `contact-ja.png`.
 
 ## Caveats
+- Panel 1 is captured after `=` (2,990 + 1,990 × 2 =), so the hero shows the finished total ¥6,970. The app
+  collapses the chain line on `=`, so no formula shows in the shot; EN subtitle carries it. (Owner fix 2026-12-12:
+  the earlier mid-chain shot's hero read ¥2.)
 - Panel 2 is an HTML recreation (`tools/widgets.html`) of `plugins/widgets/SuitoTicketWidget.swift` and
   `SuitoWeekWidget.swift` (same colours, sizes, labels, formatting; seed data), since widgets can't render on web.
   Swap in a real device Home Screen screenshot when one exists.

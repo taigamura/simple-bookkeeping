@@ -14,11 +14,11 @@ const TOP = 62; // CSS px reserved for the composited iOS status bar
 const T = JA
   ? {
       locale: 'ja-JP', addEntry: '入力を追加', line: 'ことばで入力', text: '昨日ランチ 850円',
-      scan: 'レシートを読み取る', note: 'メモ', item: 'ユニクロ', share: '月のレシートを共有', keys: ['2','9','9','0','足す','1','9','9','0','掛ける','2'], day: (d) => `${d}日`, summary: 'サマリー', calendar: 'カレンダー',
+      scan: 'レシートを読み取る', note: 'メモ', item: 'ユニクロ', share: '月のレシートを共有', keys: ['2','9','9','0','足す','1','9','9','0','掛ける','2','計算'], day: (d) => `${d}日`, summary: 'サマリー', calendar: 'カレンダー',
     }
   : {
       locale: 'en-US', addEntry: 'Add entry', line: 'Describe the entry in words', text: 'lunch 850 yesterday',
-      scan: 'Scan a receipt', note: 'Note', item: 'Uniqlo', share: 'Share monthly receipt', keys: ['2','9','9','0','Add','1','9','9','0','Multiply','2'], day: (d) => `Day ${d}`, summary: 'Summary', calendar: 'Calendar',
+      scan: 'Scan a receipt', note: 'Note', item: 'Uniqlo', share: 'Share monthly receipt', keys: ['2','9','9','0','Add','1','9','9','0','Multiply','2','Equals'], day: (d) => `Day ${d}`, summary: 'Summary', calendar: 'Calendar',
     };
 
 // ── Seed: a realistic three-month ledger (Aug–Oct 2026, today = Tue 20 Oct) ──
@@ -196,7 +196,8 @@ if (SHOT === 'probe') {
   await page.waitForTimeout(1500);
   await shot('5-ask');
 } else if (SHOT === 'keypad') {
-  // 1.2 K-D chain + C-C suggestion: note first (history match → Shopping), then a sum on the keypad.
+  // 1.2 K-D chain + C-C suggestion: note first (history match → Shopping), then 2,990 + 1,990 × 2 = on the
+  // keypad, so the hero shows the finished total ¥6,970 (owner fix 2026-12-12: mid-chain hero read ¥2).
   await page.getByLabel(T.addEntry, { exact: true }).click();
   await page.getByTestId('entry-sheet').waitFor();
   await page.waitForTimeout(800);
