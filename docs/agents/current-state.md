@@ -5,9 +5,16 @@ Claude session by `.claude/hooks/session-context.sh`. **Update it in the same
 change whenever a release ships, a decision lands, or an open item closes.**
 Keep it under ~60 lines; durable reasoning belongs in `docs/adr/`.
 
-_Last updated: 2026-12-09 (1.2.0 resubmitted after 2.3.6 age-rating rejection)_
+_Last updated: 2026-12-18 (1.2.1 crash fix → internal TestFlight)_
 
 ## Release
+
+- **2026-12-18: 1.2.1 = crash fix (pm suito-1217-1), internal TestFlight only.** 1.2.0 (79)
+  aborted on device (SIGABRT, worklets AnimationFrameBatchinator) when T-C return-to-today
+  glided the ring: its fade callback lacked `'worklet'` (callbacks passed to `withApp*`
+  wrappers aren't auto-workletized). Rule + guard test: theme/motion.ts,
+  theme/workletCallbacks.test.ts. App Store submission of 1.2.1 is the owner's go
+  (bundle the JA subtitle/keyword fix suito-1212-4 with it).
 
 - App: **Suito** (bundle `com.taigamura.kaji`; ASC listing name is "Suito",
   verified via API 2026-10-03). Version **1.0 is live** on the App Store.
