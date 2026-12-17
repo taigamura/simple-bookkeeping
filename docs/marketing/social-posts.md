@@ -47,3 +47,8 @@ The ASC API key `FM2QG63KF9` **cannot** read Analytics (403) or Sales reports
 
 Record findings under this entry: dates compared, downloads before/after, referrer
 counts, and whether the 1.2.0 release date overlaps.
+
+### Verdict (app-trends 2026-12-17, ASC data through 12-15 UTC)
+- 7d before vs 7d after: impressions 1439→662, page views 76→38, first-time downloads 31→8. No x.com/t.co/instagram referrers listed (<5).
+- 1.2.0 went live 12-10 (inside the after-window); In-App Event "Meet Suito AI" ended 12-14. The drop most likely follows the event/ASO window ending, not the post.
+- No measurable lift from the post. Live source worth watching: ChatGPT app referrer (18 page views, last 7d).
