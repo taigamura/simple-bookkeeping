@@ -64,6 +64,18 @@
  * of whatever its individual sub-animations specify — forcing the inner
  * `withAppSpring`/`withAppTiming` calls is not enough on its own. Use
  * `withAppSequence` for the same reason as the other two.
+ *
+ * ## Completion callbacks must say `'worklet'`
+ *
+ * Reanimated's babel plugin auto-workletizes an inline callback passed to
+ * `withTiming`/`withSpring` by *name*. It does not know these wrappers, so a
+ * callback passed to `withAppTiming`/`withAppSpring` stays a plain JS function.
+ * On web and in jest that works; on iOS the callback runs on the UI thread,
+ * where a plain function is a Remote Function guard that throws, and an
+ * uncaught throw in the frame loop aborts the app (1.2.0 crash: the
+ * return-to-today ring fade, pm suito-1217-1). Every such callback starts with
+ * `'worklet';` and reaches JS state only via `runOnJS`.
+ * `theme/workletCallbacks.test.ts` enforces this.
  */
 import {
   Easing,
@@ -259,6 +271,7 @@ export function withAppTiming<T extends AnimatableValue>(
   config?: WithTimingConfig,
   callback?: AnimationCallback,
 ): T {
+  'worklet';
   return withTiming(toValue, { ...config, reduceMotion: ReduceMotion.Never }, callback);
 }
 
@@ -285,6 +298,7 @@ export function withAppSpring<T extends AnimatableValue>(
  * this only covers the sequence's own gate, not theirs.
  */
 export function withAppSequence<T extends AnimatableValue>(...animations: T[]): T {
+  'worklet';
   return withSequence(ReduceMotion.Never, ...animations);
 }
 
@@ -296,5 +310,6 @@ export function withAppSequence<T extends AnimatableValue>(...animations: T[]): 
  * `withApp*` call itself; this only covers the delay's own gate.
  */
 export function withAppDelay<T extends AnimatableValue>(delayMs: number, animation: T): T {
+  'worklet';
   return withDelay(delayMs, animation, ReduceMotion.Never);
 }

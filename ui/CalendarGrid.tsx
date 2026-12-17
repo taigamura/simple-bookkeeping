@@ -176,6 +176,9 @@ export function CalendarGrid({
       ringOpacity.value = withAppDelay(
         GLIDE_HOLD_MS,
         withAppTiming(0, { duration: durations.base, easing: easings.exit }, (finished) => {
+          // Runs on the UI thread: without 'worklet' it is a Remote Function and
+          // calling it throws → SIGABRT on device (1.2.0 crash, pm suito-1217-1).
+          'worklet';
           if (finished) runOnJS(setRingOn)(false);
         }),
       );

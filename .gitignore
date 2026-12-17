@@ -28,7 +28,7 @@ Thumbs.db
 .temp/
 
 # Node modules (if using Node.js projects)
-node_modules/
+node_modules
 
 # Python cache (if using Python projects)
 __pycache__/

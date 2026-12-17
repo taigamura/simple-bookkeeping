@@ -1,10 +1,28 @@
-import { durations, sinkDepth, springs, staggerTear, tearDelay, withAppSpring } from './motion';
+import {
+  durations,
+  sinkDepth,
+  springs,
+  staggerTear,
+  tearDelay,
+  withAppDelay,
+  withAppSequence,
+  withAppSpring,
+  withAppTiming,
+} from './motion';
 
 describe('motion animation wrappers', () => {
   it('compiles withAppSpring as a worklet so animation callbacks can call it on the UI runtime', () => {
     expect(
       (withAppSpring as typeof withAppSpring & { __workletHash?: number }).__workletHash,
     ).toEqual(expect.any(Number));
+  });
+
+  it.each([
+    ['withAppTiming', withAppTiming],
+    ['withAppSequence', withAppSequence],
+    ['withAppDelay', withAppDelay],
+  ])('compiles %s as a worklet too (callable from UI-thread callbacks)', (_name, fn) => {
+    expect((fn as unknown as { __workletHash?: number }).__workletHash).toEqual(expect.any(Number));
   });
 });
 

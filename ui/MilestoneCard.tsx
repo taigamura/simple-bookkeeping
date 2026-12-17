@@ -90,6 +90,7 @@ export function MilestoneCard({ milestone, symbol, onDismiss }: MilestoneCardPro
       0,
       { duration: durations.quick, easing: easings.exit },
       (finished) => {
+        'worklet'; // UI-thread callback; see ui/CalendarGrid.tsx ring fade.
         if (finished) runOnJS(done)();
       },
     );
