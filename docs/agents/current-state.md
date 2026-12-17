@@ -13,7 +13,8 @@ _Last updated: 2026-12-18 (1.2.1 crash fix → internal TestFlight)_
   aborted on device (SIGABRT, worklets AnimationFrameBatchinator) when T-C return-to-today
   glided the ring: its fade callback lacked `'worklet'` (callbacks passed to `withApp*`
   wrappers aren't auto-workletized). Rule + guard test: theme/motion.ts,
-  theme/workletCallbacks.test.ts. App Store submission of 1.2.1 is the owner's go
+  theme/workletCallbacks.test.ts. **Build 80 uploaded 2026-12-18** (main `f46a022`,
+  `build-1797521572404.ipa`, eas submit OK). App Store submission of 1.2.1 is the owner's go
   (bundle the JA subtitle/keyword fix suito-1212-4 with it).
 
 - App: **Suito** (bundle `com.taigamura.kaji`; ASC listing name is "Suito",
