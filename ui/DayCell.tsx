@@ -139,7 +139,9 @@ function StaticDayCell({
   onPress,
 }: DayCellProps) {
   const { colors } = useTheme();
-  const { cellHeight } = useCalendarDensity();
+  const { cellHeight: settled, animatedCellHeight } = useCalendarDensity();
+  // Inside a morphing week row the cell fills the row; otherwise a fixed height.
+  const cellSize = animatedCellHeight ? { flex: 1 } : { height: settled };
   const hasNet = net !== 0;
   const income = net > 0;
   const netTone = income ? 'positive' : 'ink';
@@ -162,7 +164,7 @@ function StaticDayCell({
       }
       style={[
         styles.cell,
-        { height: cellHeight },
+        cellSize,
         { backgroundColor: selected ? colors.positive : colors.card },
         today && !selected && { borderWidth: 1.5, borderColor: colors.positive },
       ]}
@@ -208,7 +210,9 @@ function AnimatedDayCell({
   onPress,
 }: DayCellProps) {
   const { colors } = useTheme();
-  const { cellHeight } = useCalendarDensity();
+  const { cellHeight: settled, animatedCellHeight } = useCalendarDensity();
+  // Inside a morphing week row the cell fills the row; otherwise a fixed height.
+  const cellSize = animatedCellHeight ? { flex: 1 } : { height: settled };
   const { enabled } = useMotion();
 
   // --- Save moment bookkeeping (see header, item 5) -------------------------
@@ -460,7 +464,7 @@ function AnimatedDayCell({
         {...a11yProps}
         style={[
           styles.cell,
-          { height: cellHeight },
+          cellSize,
           { backgroundColor: selected ? colors.positive : colors.card },
           today && !selected && { borderWidth: 1.5, borderColor: colors.positive },
         ]}
@@ -479,7 +483,7 @@ function AnimatedDayCell({
       {...a11yProps}
       style={[
         styles.cell,
-        { height: cellHeight },
+        cellSize,
         { backgroundColor: colors.card },
         today && !selected && { borderWidth: 1.5, borderColor: colors.positive },
         cellAnimatedStyle,

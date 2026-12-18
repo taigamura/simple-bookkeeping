@@ -6,6 +6,7 @@
  * CalendarGrid → DayCell.
  */
 import { createContext, useContext } from 'react';
+import type { SharedValue } from 'react-native-reanimated';
 
 import { metrics } from '../theme';
 
@@ -14,6 +15,9 @@ export interface CalendarDensity {
   cellHeight: number;
   rowGap: number;
   slotPad: number;
+  /** When set, week rows take their height from this (the fold morph);
+   *  `cellHeight` is then only the settled value. */
+  animatedCellHeight?: SharedValue<number>;
 }
 
 export const ROOMY: CalendarDensity = {
@@ -23,12 +27,13 @@ export const ROOMY: CalendarDensity = {
   slotPad: 3,
 };
 
-/** Number over dot still fits: 16 (number) + 2 (gap) + 10 (indicator) = 28. */
+/** Full width, shorter cells only (2026-12-19: the side-by-side fold read as
+ *  crammed). Number over dot still fits: 16 + 2 + 10 = 28. */
 export const COMPACT: CalendarDensity = {
   compact: true,
-  cellHeight: 30,
-  rowGap: 3,
-  slotPad: 1.5,
+  cellHeight: 32,
+  rowGap: 6,
+  slotPad: 3,
 };
 
 export const CalendarDensityContext = createContext<CalendarDensity>(ROOMY);

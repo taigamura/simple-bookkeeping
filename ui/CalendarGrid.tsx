@@ -147,6 +147,9 @@ export function CalendarGrid({
     return { x: slot.x + slotPad, y: row.y, w: slot.w - slotPad * 2, h: row.h };
   };
 
+  const animatedH = density.animatedCellHeight;
+  const weekStyle = useAnimatedStyle(() => (animatedH ? { height: animatedH.value } : {}));
+
   const [ringOn, setRingOn] = useState(false);
   const ringX = useSharedValue(0);
   const ringY = useSharedValue(0);
@@ -213,7 +216,7 @@ export function CalendarGrid({
 
   return (
     <View onLayout={onHeight ? (e) => onHeight(e.nativeEvent.layout.height) : undefined}>
-      <View style={[styles.headerRow, density.compact && { marginBottom: 3 }]}>
+      <View style={styles.headerRow}>
         {WEEKDAYS.map((wd, i) => (
           <View key={i} style={styles.headSlot}>
             <Txt variant="microLabel" tone="dim">
@@ -225,9 +228,9 @@ export function CalendarGrid({
 
       <View style={[styles.grid, { rowGap: density.rowGap }]}>
         {weeks.map((week, wi) => (
-          <View
+          <Animated.View
             key={wi}
-            style={styles.weekRow}
+            style={[styles.weekRow, animatedH && weekStyle]}
             testID="calendar-week"
             onLayout={(e: LayoutChangeEvent) => {
               const { y: rowY, height } = e.nativeEvent.layout;
@@ -256,7 +259,7 @@ export function CalendarGrid({
                 )}
               </View>
             ))}
-          </View>
+          </Animated.View>
         ))}
         {ringOn && (
           <Animated.View

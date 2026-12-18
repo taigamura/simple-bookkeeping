@@ -107,9 +107,6 @@ export function ListRow({
 
   const content = ledger ? (
     <>
-      <Txt variant="timestamp" tone="dim" numberOfLines={1} style={styles.ledgerTime}>
-        {entry.timestampInferred ? `~${timestamp.slice(-5)}` : timestamp.slice(-5)}
-      </Txt>
       <Txt variant="listItem" numberOfLines={1} style={styles.ledgerCat}>
         {entry.category}
       </Txt>
@@ -279,10 +276,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    height: 40,
+    height: 44,
   },
   ledgerSurface: { width: '100%', alignSelf: 'stretch', overflow: 'hidden' },
-  ledgerTime: { width: 44 },
   ledgerCat: { flexShrink: 0, maxWidth: '40%' },
   ledgerNote: { flex: 1, minWidth: 0 },
   rowSurface: {
