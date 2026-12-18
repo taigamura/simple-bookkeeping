@@ -107,7 +107,10 @@ _Last updated: 2026-12-19 (overnight: simplified day list, HouseAd, forecast gua
   Ads: no-fill shows a HouseAd (Remove ads) and retries the banner; Google 3p SKAdNetwork
   list added (ADR-0009 amendment). AI: forecast line must state the month-end projection in
   "you" voice, else a fixed line (`forecastLine`); Swift prompt tightened. Owner may ask to
-  revert: these are separate commits after `eee59b8` on `feat/ledger-calc`.
+  revert: these are separate commits after `eee59b8` on `feat/ledger-calc`. **1.2.2 (83) uploaded to
+  TestFlight 2026-12-19 03:5x JST** (`84709fd`, `build-1797622123611.ipa`, EAS submission
+  `120cd9cf`); not submitted for review. Build 82 died at codesign (errSecInternalComponent)
+  while another app's Unity build swapped the Mac's keychain list; rerun after it finished.
 
 - **Banner ads + Remove ads (ADR-0009, 2026-12-04, for 1.2.0):** one 320×50
   banner at the TOP of both tabs (under the safe area, above the header;
