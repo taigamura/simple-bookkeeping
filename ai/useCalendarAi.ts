@@ -23,7 +23,7 @@ import { useAi } from './AiProvider';
 import { citedIds, factDisplays, renderCited } from './cite';
 import type { Fact, LineKind, Locale, YMD } from './contract';
 import { buildDayFacts, dayEntriesHash } from './dayFacts';
-import { buildForecastFacts } from './forecast';
+import { buildForecastFacts, forecastLine } from './forecast';
 import { suggestRepeat } from './repeatSuggestion';
 import { pruneDayNotes, type AiState, type SavedLine } from './state';
 import { dayKey } from './useAiFeatures';
@@ -98,7 +98,8 @@ export function useCalendarAi(
     [enabled, state?.entries, state?.recurrenceRules, state?.currency, dismissed, todayKey, locale],
   );
 
-  const forecastKey = todayKey;
+  // `#2`: lines saved before forecastLine (2026-12-19) are re-asked, not shown.
+  const forecastKey = `${todayKey}#2`;
   const dayLineKey = `${selectedKey}#${dayHash}`;
   const repeatLineKey = suggestion ? `${suggestion.key}@${todayKey}` : '';
 
@@ -113,8 +114,10 @@ export function useCalendarAi(
       ai.wordLine({ kind, facts, locale })
         .catch(() => null)
         .then((draft) => {
-          const ok = draft !== null && renderCited(draft.text, factDisplays(facts), locale) !== null;
-          const text = ok ? draft!.text : null;
+          const raw =
+            kind === 'forecast' ? forecastLine(draft?.text ?? null, facts, locale) : (draft?.text ?? null);
+          const ok = raw !== null && renderCited(raw, factDisplays(facts), locale) !== null;
+          const text = ok ? raw : null;
           updateAi(save({ key, text, facts: text ? frozen(facts, text) : {} }));
         });
     },

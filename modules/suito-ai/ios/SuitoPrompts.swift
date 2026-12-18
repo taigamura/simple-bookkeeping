@@ -109,7 +109,8 @@ enum SuitoPrompts {
     case "forecast":
       task = """
       You write one short line for the top of the Calendar screen saying where this month's \
-      spending is heading, based on the forecast facts.
+      spending is heading, based on the forecast facts. Always state the projected month-end \
+      total with {f:forecast-month-end}; do not talk about a single category.
       """
     case "repeat":
       task = """
@@ -125,7 +126,8 @@ enum SuitoPrompts {
     return """
     \(task) This is for a household budget app. \(localeLine(locale))
     Set skip to true when nothing is worth saying. The line is one short sentence (about forty \
-    Japanese characters or fifteen English words at most) and must cite at least one fact with its token.
+    Japanese characters or fifteen English words at most) and must cite at least one fact with its token. \
+    Speak to the user as "you"; never say "we", "us" or "our".
     \(tokenRules)
     \(kindRules)
     \(noDashLine)
