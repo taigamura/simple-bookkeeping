@@ -5,7 +5,7 @@ Claude session by `.claude/hooks/session-context.sh`. **Update it in the same
 change whenever a release ships, a decision lands, or an open item closes.**
 Keep it under ~60 lines; durable reasoning belongs in `docs/adr/`.
 
-_Last updated: 2026-12-18 (flat CTA, native-style web bar, day-list/calculator options)_
+_Last updated: 2026-12-19 (1.2.2 (81) on TestFlight from `feat/ledger-calc`)_
 
 ## Release
 
@@ -97,7 +97,9 @@ _Last updated: 2026-12-18 (flat CTA, native-style web bar, day-list/calculator o
   cursor month, no blank 6th row). Web body now stops above the floating bar like native.
   Options canvas: https://claude.ai/artifact/8aXboTbAETGwzTYNPkLg5f. **Revert:** `main` is
   untouched (`f9f40fb`); tag `revert/pre-ledger-calc` = CTA + bar only; C2 and Calc A are
-  separate commits on the branch.
+  separate commits on the branch. **1.2.2 (81) uploaded to TestFlight 2026-12-19** (branch
+  `625cf0d`, `build-1797610308660.ipa`, EAS submission `e6e0931c`). Not submitted for review;
+  1.2.1 (80) is still the one in App Review.
 
 - **Banner ads + Remove ads (ADR-0009, 2026-12-04, for 1.2.0):** one 320×50
   banner at the TOP of both tabs (under the safe area, above the header;
