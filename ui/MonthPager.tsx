@@ -8,7 +8,7 @@
  * step is one month, and only the committed month's grid takes day taps while
  * its neighbours merely preview the carried-over selection.
  */
-import React from 'react';
+import React, { useState } from 'react';
 
 import {
   clampDay,
@@ -70,9 +70,12 @@ export function MonthPager({
   onSelectDay,
   onMonthChange,
 }: MonthPagerProps) {
+  // The cursor month's own height: a 5-week month no longer reserves a 6th row.
+  const [height, setHeight] = useState(0);
   return (
     <PeriodPager
       testID="month-pager"
+      height={height || undefined}
       cursor={{ y, m }}
       shift={shiftMonth}
       keyOf={monthKey}
@@ -98,6 +101,11 @@ export function MonthPager({
             pulseNonce={isPulseMonth ? pulseNonce : undefined}
             glide={isCursor ? glide : undefined}
             onSelectDay={isCursor ? onSelectDay : () => {}}
+            onHeight={
+              isCursor
+                ? (h) => setHeight((prev) => (Math.abs(prev - h) > 0.5 ? h : prev))
+                : undefined
+            }
           />
         );
       }}

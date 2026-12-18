@@ -54,6 +54,13 @@ interface PeriodPagerProps {
   /** Commit the absolute period the pager settled on. */
   onCursorChange: (ym: YM) => void;
   testID?: string;
+  /**
+   * Fixed viewport height. Without it the horizontal list is as tall as its
+   * tallest rendered page, so a 5-week month sat over a blank band reserved
+   * for a 6-week neighbour (Day list C2, 2026-12-18). Taller neighbours are
+   * clipped while they swipe through.
+   */
+  height?: number;
 }
 
 // Initial window half-width; a settle within WINDOW_EDGE pages of an end grows
@@ -85,6 +92,7 @@ export function PeriodPager({
   renderPage,
   onCursorChange,
   testID = 'period-pager',
+  height,
 }: PeriodPagerProps) {
   const [width, setWidth] = useState(0);
   const [periods, setPeriods] = useState<YM[]>(() =>
@@ -211,7 +219,11 @@ export function PeriodPager({
   );
 
   return (
-    <View testID={testID} style={styles.viewport} onLayout={onLayout}>
+    <View
+      testID={testID}
+      style={[styles.viewport, height ? { height } : null]}
+      onLayout={onLayout}
+    >
       <FlatList
         ref={listRef}
         key={`${width}-${generation}`}

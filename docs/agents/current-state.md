@@ -89,13 +89,15 @@ _Last updated: 2026-12-18 (flat CTA, native-style web bar, day-list/calculator o
 
 ## Recent decisions
 
-- **2026-12-18 (owner, unreleased, uncommitted on main):** Add expense CTA is flat (no sink
-  shadow, no glow; amends ADR-0007 P-C, sink now only on AskSheet CTAs). Web/Android tab bar
-  redrawn to match the iOS 26 native bar (two-tab glass capsule + separate glass ＋ circle,
-  Suito AI strip on the same 20pt margins); owner device screenshot is canonical. Day-list
-  density + calculator layout: options on the design canvas
-  https://claude.ai/artifact/8aXboTbAETGwzTYNPkLg5f, awaiting the owner's pick. Don't ship
-  without an explicit go.
+- **2026-12-18/19 (owner): branch `feat/ledger-calc`, 1.2.2 → TestFlight only (not merged,
+  not submitted).** Flat Add expense CTA (no sink/glow; amends ADR-0007 P-C); web bar matches
+  the iOS 26 native bar (owner screenshot canonical); Calculator A (classic grid, = two rows
+  tall, tinted operators); Day list C2 (day = receipt of one-line rows + TOTAL; month folds to
+  compact 30pt cells with totals beside it when the receipt wouldn't fit; pager sized to the
+  cursor month, no blank 6th row). Web body now stops above the floating bar like native.
+  Options canvas: https://claude.ai/artifact/8aXboTbAETGwzTYNPkLg5f. **Revert:** `main` is
+  untouched (`f9f40fb`); tag `revert/pre-ledger-calc` = CTA + bar only; C2 and Calc A are
+  separate commits on the branch.
 
 - **Banner ads + Remove ads (ADR-0009, 2026-12-04, for 1.2.0):** one 320×50
   banner at the TOP of both tabs (under the safe area, above the header;

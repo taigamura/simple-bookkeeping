@@ -1231,7 +1231,7 @@ function Shell({
   // top padding is the gap under it. Bottom clearance is the orb's only.
   const bannerBand = adsReserved ? BANNER_TOP_GAP + BANNER_HEIGHT : 0;
   const renderBody = (which: Tab) => {
-    if (!orbOn && bannerBand === 0) return renderTab(which);
+    if (NATIVE_TABS && !orbOn && bannerBand === 0) return renderTab(which);
     if (NATIVE_TABS) {
       return (
         <View
@@ -1246,7 +1246,14 @@ function Shell({
     }
     return (
       <View style={[styles.flex, { paddingTop: bannerBand }]}>
-        <View style={[styles.flex, orbOn && { marginBottom: ACCESSORY_RESERVE + cardBarInset }]}>
+        {/* Web/Android: the tab layers run under the floating bar, so the body
+            stops above it (and above the orb card), as the native Scene does. */}
+        <View
+          style={[
+            styles.flex,
+            { marginBottom: orbOn ? ACCESSORY_RESERVE + cardBarInset : cardBarInset },
+          ]}
+        >
           {renderTab(which)}
         </View>
         {orbOn && <OrbAccessory variant="card" barInset={cardBarInset} {...orbProps(which)} />}

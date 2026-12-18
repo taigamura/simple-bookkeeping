@@ -74,6 +74,10 @@ export interface Strings {
     dayAccessibilityLabel: (day: number) => string;
     dayNetAccessibilityValue: (value: string) => string;
     emptyDay: string;
+    /** Day receipt header: how many entries the selected day has. */
+    dayItems: (n: number) => string;
+    /** Day receipt footer label. */
+    dayTotal: string;
   };
   summary: {
     netThisMonth: string;
@@ -433,6 +437,8 @@ export const en: Strings = {
     dayAccessibilityLabel: (day) => `Day ${day}`,
     dayNetAccessibilityValue: (value) => `Net ${value}`,
     emptyDay: 'No entries this day. Tap ＋ to add one.',
+    dayItems: (n) => `${n} ${n === 1 ? 'item' : 'items'}`,
+    dayTotal: 'Total',
   },
   summary: {
     netThisMonth: 'Net this month',
@@ -804,6 +810,8 @@ export const ja: Strings = {
     dayAccessibilityLabel: (day) => `${day}日`,
     dayNetAccessibilityValue: (value) => `収支 ${value}`,
     emptyDay: 'この日の記録はありません。＋をタップして追加しましょう。',
+    dayItems: (n) => `${n} 件`,
+    dayTotal: '合計',
   },
   summary: {
     netThisMonth: '今月の収支',

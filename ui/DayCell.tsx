@@ -74,6 +74,7 @@ import {
   Txt,
 } from '../theme';
 import { AnimatedNumber } from './AnimatedNumber';
+import { useCalendarDensity } from './calendarDensity';
 
 /**
  * Expense magnitude at or above which the dot steps up a size. One fixed
@@ -138,6 +139,7 @@ function StaticDayCell({
   onPress,
 }: DayCellProps) {
   const { colors } = useTheme();
+  const { cellHeight } = useCalendarDensity();
   const hasNet = net !== 0;
   const income = net > 0;
   const netTone = income ? 'positive' : 'ink';
@@ -160,6 +162,7 @@ function StaticDayCell({
       }
       style={[
         styles.cell,
+        { height: cellHeight },
         { backgroundColor: selected ? colors.positive : colors.card },
         today && !selected && { borderWidth: 1.5, borderColor: colors.positive },
       ]}
@@ -205,6 +208,7 @@ function AnimatedDayCell({
   onPress,
 }: DayCellProps) {
   const { colors } = useTheme();
+  const { cellHeight } = useCalendarDensity();
   const { enabled } = useMotion();
 
   // --- Save moment bookkeeping (see header, item 5) -------------------------
@@ -456,6 +460,7 @@ function AnimatedDayCell({
         {...a11yProps}
         style={[
           styles.cell,
+          { height: cellHeight },
           { backgroundColor: selected ? colors.positive : colors.card },
           today && !selected && { borderWidth: 1.5, borderColor: colors.positive },
         ]}
@@ -474,6 +479,7 @@ function AnimatedDayCell({
       {...a11yProps}
       style={[
         styles.cell,
+        { height: cellHeight },
         { backgroundColor: colors.card },
         today && !selected && { borderWidth: 1.5, borderColor: colors.positive },
         cellAnimatedStyle,
