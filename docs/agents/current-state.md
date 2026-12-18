@@ -5,7 +5,7 @@ Claude session by `.claude/hooks/session-context.sh`. **Update it in the same
 change whenever a release ships, a decision lands, or an open item closes.**
 Keep it under ~60 lines; durable reasoning belongs in `docs/adr/`.
 
-_Last updated: 2026-12-18 (1.2.1 submitted to App Review)_
+_Last updated: 2026-12-18 (flat CTA, native-style web bar, day-list/calculator options)_
 
 ## Release
 
@@ -88,6 +88,14 @@ _Last updated: 2026-12-18 (1.2.1 submitted to App Review)_
   global, fails with a bare "GraphQL request failed".
 
 ## Recent decisions
+
+- **2026-12-18 (owner, unreleased, uncommitted on main):** Add expense CTA is flat (no sink
+  shadow, no glow; amends ADR-0007 P-C, sink now only on AskSheet CTAs). Web/Android tab bar
+  redrawn to match the iOS 26 native bar (two-tab glass capsule + separate glass ＋ circle,
+  Suito AI strip on the same 20pt margins); owner device screenshot is canonical. Day-list
+  density + calculator layout: options on the design canvas
+  https://claude.ai/artifact/8aXboTbAETGwzTYNPkLg5f, awaiting the owner's pick. Don't ship
+  without an explicit go.
 
 - **Banner ads + Remove ads (ADR-0009, 2026-12-04, for 1.2.0):** one 320×50
   banner at the TOP of both tabs (under the safe area, above the header;

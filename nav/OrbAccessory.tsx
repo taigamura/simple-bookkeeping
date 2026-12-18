@@ -26,7 +26,7 @@ import type { Locale, ParseContext, ParsedEntry } from '../ai/contract';
 import { yen, type Transaction } from '../domain';
 import { useVoiceEntry } from '../ai/useVoiceEntry';
 import { strings } from '../i18n';
-import { metrics, shadows, useTheme, Txt } from '../theme';
+import { metrics, useTheme, Txt } from '../theme';
 import { AiOrb, LONG_PRESS_MS } from '../ui/AiOrb';
 
 /** Sphere size inside the strip (UIKit's accessory is ~48 pt tall). */
@@ -194,7 +194,6 @@ export function OrbAccessory({
       <View
         style={[
           styles.card,
-          shadows.card,
           { backgroundColor: colors.card, borderColor: colors.border },
         ]}
       >
@@ -217,13 +216,13 @@ const styles = StyleSheet.create({
   text: { flex: 1, justifyContent: 'center' },
   dock: {
     position: 'absolute',
-    left: metrics.tabBarFloatMargin + 10,
-    right: metrics.tabBarFloatMargin + 10,
+    // Same side margins as the bar row below it, like the native accessory.
+    left: metrics.tabBarSideMargin,
+    right: metrics.tabBarSideMargin,
     alignItems: 'center',
   },
   card: {
     width: '100%',
-    maxWidth: 360,
     height: ACCESSORY_HEIGHT,
     borderRadius: ACCESSORY_HEIGHT / 2,
     borderWidth: StyleSheet.hairlineWidth,

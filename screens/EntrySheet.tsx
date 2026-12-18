@@ -52,7 +52,6 @@ import {
   useTheme,
   useMotion,
   metrics,
-  glowFor,
   heroAmountSize,
   mono,
   springs,
@@ -878,8 +877,10 @@ export function EntrySheet({
           reportHeight();
         }}
       >
+        {/* Flat: no sink shadow, no glow (owner, 2026-12-18: "remove that
+            shadow"). The press is the plain `control` scale. */}
         <PressScale
-          sink="primary"
+          scale="control"
           onPress={save}
           disabled={!canSave || saving}
           accessibilityRole="button"
@@ -890,9 +891,8 @@ export function EntrySheet({
           accessibilityState={{ disabled: !canSave }}
           style={[
             styles.cta,
-            // Disabled = card2 fill + dim text; enabled = accent + glow.
+            // Disabled = card2 fill + dim text; enabled = accent fill.
             { backgroundColor: canSave ? colors.positive : colors.card2 },
-            canSave && glowFor(colors.positive),
           ]}
         >
           <Txt variant="listItem" tone={canSave ? 'onPositive' : 'dim'}>

@@ -11,6 +11,7 @@ import {
   JetBrainsMono_700Bold,
   useFonts,
 } from '@expo-google-fonts/jetbrains-mono';
+import { Ionicons } from '@expo/vector-icons';
 
 export function useAppFonts(): boolean {
   const [loaded] = useFonts({
@@ -18,6 +19,8 @@ export function useAppFonts(): boolean {
     JetBrainsMono_500Medium,
     JetBrainsMono_600SemiBold,
     JetBrainsMono_700Bold,
+    // The tab bar's filled icons: preload so the bar never paints glyph-less.
+    ...Ionicons?.font,
   });
   return loaded;
 }

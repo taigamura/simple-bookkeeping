@@ -284,16 +284,20 @@ export const metrics = {
   /** Progress tracks and the split bar stay fully round. */
   progressRadius: 999,
   progressHeight: 8,
-  tabBarHeight: 92,
-  /** Gap between the safe-area bottom and the floating Liquid Glass tab bar. */
-  tabBarFloatMargin: 14,
+  /** Bottom band the floating bar occupies: float margin + bar row (21 + 60). */
+  tabBarHeight: 81,
+  /** Gap between the safe-area bottom and the floating Liquid Glass tab bar
+   *  (iOS 26 native bar, owner screenshot 2026-12-18: ~21pt). */
+  tabBarFloatMargin: 21,
+  /** Side margin of the bar row and the Suito AI strip above it. */
+  tabBarSideMargin: 20,
+  /** Height of the tab capsule and diameter of the separate ＋ circle. */
+  tabBarRowHeight: 60,
   keypadCols: 3,
   keypadGap: 9,
   keypadKeySize: 52,
   navButton: 34,
   navButtonRadius: 10,
-  fabSize: 54,
-  fabRadius: 16,
   ctaHeight: 54,
   ctaRadius: 14,
   /** Web only: center the app in a phone-width container (decision 10). */
