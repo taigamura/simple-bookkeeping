@@ -382,3 +382,31 @@ test.describe('App Review screenshot', () => {
     expect(fs.existsSync(out), 'review screenshot is committed').toBe(true);
   });
 });
+
+/**
+ * No fill (2026-12-19, owner: "always show ads"): the band no longer collapses
+ * for the session. Suito's own quiet card holds it, in the banner's exact box,
+ * offering Remove ads; the real banner is retried behind it.
+ */
+test('no fill: a house card keeps the band and buys Remove ads', async ({ page }) => {
+  const dialogs: string[] = [];
+  page.on('dialog', (d) => {
+    dialogs.push(d.message());
+    void d.accept();
+  });
+  await boot(page, '?adfill=none');
+  const house = page.getByTestId('ad-house');
+  await expect(house).toBeVisible({ timeout: 5_000 });
+  const h = await box(house);
+  const header = await box(page.locator('[aria-label="Previous month"]:visible').first());
+  expect(Math.round(h.width), 'same 320pt box as the banner').toBe(320);
+  expect(Math.round(h.height)).toBe(50);
+  expect(h.y + h.height, 'band kept: header still below it').toBeLessThanOrEqual(header.y);
+  await expect(house).toHaveScreenshot('ad-house.png', { maxDiffPixelRatio: 0.01 });
+
+  await house.click();
+  await expect.poll(() => dialogs.join('|')).toContain('Ads removed');
+  await page.waitForTimeout(500);
+  await expect(page.getByTestId('ad-house')).toHaveCount(0);
+  await expect(banner(page)).toHaveCount(0);
+});
