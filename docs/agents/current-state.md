@@ -5,7 +5,7 @@ Claude session by `.claude/hooks/session-context.sh`. **Update it in the same
 change whenever a release ships, a decision lands, or an open item closes.**
 Keep it under ~60 lines; durable reasoning belongs in `docs/adr/`.
 
-_Last updated: 2026-12-19 (1.2.2 (81) on TestFlight from `feat/ledger-calc`)_
+_Last updated: 2026-12-19 (overnight: simplified day list, HouseAd, forecast guard)_
 
 ## Release
 
@@ -100,6 +100,14 @@ _Last updated: 2026-12-19 (1.2.2 (81) on TestFlight from `feat/ledger-calc`)_
   separate commits on the branch. **1.2.2 (81) uploaded to TestFlight 2026-12-19** (branch
   `625cf0d`, `build-1797610308660.ipa`, EAS submission `e6e0931c`). Not submitted for review;
   1.2.1 (80) is still the one in App Review.
+- **2026-12-19 overnight (owner: "simplify more", "always show ads", auto-go to TestFlight):**
+  Day list simplified (rows = category · note · amount, no time; date + day total in the
+  header; no rules/count/footer); folded month is full width with 32pt cells and the
+  In/Out/Net strip slides away, cell height + strip morph over 320ms (reduced motion: cut).
+  Ads: no-fill shows a HouseAd (Remove ads) and retries the banner; Google 3p SKAdNetwork
+  list added (ADR-0009 amendment). AI: forecast line must state the month-end projection in
+  "you" voice, else a fixed line (`forecastLine`); Swift prompt tightened. Owner may ask to
+  revert: these are separate commits after `eee59b8` on `feat/ledger-calc`.
 
 - **Banner ads + Remove ads (ADR-0009, 2026-12-04, for 1.2.0):** one 320×50
   banner at the TOP of both tabs (under the safe area, above the header;
