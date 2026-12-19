@@ -113,7 +113,8 @@ _Last updated: 2026-12-19 (overnight: simplified day list, HouseAd, forecast gua
   `120cd9cf`); not submitted for review. Build 82 died at codesign (errSecInternalComponent)
   while another app's Unity build swapped the Mac's keychain list; rerun after it finished. Compact
   cells then got a smaller number (11pt) and dot stage (owner: "dates and dots a little
-  crammed"), via `calendarDensity`.
+  crammed"), via `calendarDensity`. **1.2.2 (84) uploaded to TestFlight 2026-12-19 ~13:xx JST**
+  (`853f7c4`, `build-1797653389035.ipa`, EAS submission `288c3867`); not submitted for review.
 
 - **Banner ads + Remove ads (ADR-0009, 2026-12-04, for 1.2.0):** one 320×50
   banner at the TOP of both tabs (under the safe area, above the header;
