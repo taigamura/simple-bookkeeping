@@ -15,6 +15,11 @@ export interface CalendarDensity {
   cellHeight: number;
   rowGap: number;
   slotPad: number;
+  /** Day number size and the dot/total stage under it. */
+  numberSize: number;
+  indicatorHeight: number;
+  /** Gap between the number and the stage. */
+  contentGap: number;
   /** When set, week rows take their height from this (the fold morph);
    *  `cellHeight` is then only the settled value. */
   animatedCellHeight?: SharedValue<number>;
@@ -25,15 +30,22 @@ export const ROOMY: CalendarDensity = {
   cellHeight: metrics.dayCellHeight,
   rowGap: 6,
   slotPad: 3,
+  numberSize: 13,
+  indicatorHeight: 10,
+  contentGap: 2,
 };
 
 /** Full width, shorter cells only (2026-12-19: the side-by-side fold read as
- *  crammed). Number over dot still fits: 16 + 2 + 10 = 28. */
+ *  crammed). Smaller number and dot stage (2026-12-19, owner: "dates and
+ *  dots a little crammed"): ~13 + 1 + 6 = 20 in 32, so air above and below. */
 export const COMPACT: CalendarDensity = {
   compact: true,
   cellHeight: 32,
   rowGap: 6,
   slotPad: 3,
+  numberSize: 11,
+  indicatorHeight: 6,
+  contentGap: 1,
 };
 
 export const CalendarDensityContext = createContext<CalendarDensity>(ROOMY);

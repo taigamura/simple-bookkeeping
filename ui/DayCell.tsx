@@ -56,12 +56,15 @@
  *    no pulse claims (an import) simply cuts to the new value when the hold
  *    expires.
  */
-import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import React, { useEffect, useRef, useState } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+} from "react-native-reanimated";
 
-import { DEFAULT_CURRENCY, signed, yen, type CalendarView } from '../domain';
-import { strings } from '../i18n';
+import { DEFAULT_CURRENCY, signed, yen, type CalendarView } from "../domain";
+import { strings } from "../i18n";
 import {
   useTheme,
   metrics,
@@ -72,9 +75,9 @@ import {
   withAppSpring,
   withAppTiming,
   Txt,
-} from '../theme';
-import { AnimatedNumber } from './AnimatedNumber';
-import { useCalendarDensity } from './calendarDensity';
+} from "../theme";
+import { AnimatedNumber } from "./AnimatedNumber";
+import { useCalendarDensity } from "./calendarDensity";
 
 /**
  * Expense magnitude at or above which the dot steps up a size. One fixed
@@ -127,7 +130,11 @@ export function DayCell(props: DayCellProps) {
   // attaching its selection worklets. iOS can abort in that handoff. Motion is
   // a session-level preference, so choosing the implementation from `enabled`
   // keeps date taps on one native tree without changing reduced-motion output.
-  return enabled ? <AnimatedDayCell {...props} /> : <StaticDayCell {...props} />;
+  return enabled ? (
+    <AnimatedDayCell {...props} />
+  ) : (
+    <StaticDayCell {...props} />
+  );
 }
 
 function StaticDayCell({
@@ -135,21 +142,36 @@ function StaticDayCell({
   net,
   selected,
   today = false,
-  view = 'dots',
+  view = "dots",
   onPress,
 }: DayCellProps) {
   const { colors } = useTheme();
-  const { cellHeight: settled, animatedCellHeight } = useCalendarDensity();
+  const {
+    cellHeight: settled,
+    animatedCellHeight,
+    numberSize,
+    indicatorHeight,
+    contentGap,
+  } = useCalendarDensity();
   // Inside a morphing week row the cell fills the row; otherwise a fixed height.
-  const cellSize = animatedCellHeight ? { flex: 1 } : { height: settled };
+  const cellSize = [
+    animatedCellHeight ? { flex: 1 } : { height: settled },
+    { gap: contentGap },
+  ];
+  const numberStyle = { fontSize: numberSize };
+  const stageStyle = { height: indicatorHeight };
   const hasNet = net !== 0;
   const income = net > 0;
-  const netTone = income ? 'positive' : 'ink';
+  const netTone = income ? "positive" : "ink";
   const heavy = !income && Math.abs(net) >= HEAVY_DAY;
   const dotSize = heavy ? metrics.dayDotLarge : metrics.dayDot;
-  const dotColor = selected ? colors.onPositive : income ? colors.positive : colors.ink;
+  const dotColor = selected
+    ? colors.onPositive
+    : income
+      ? colors.positive
+      : colors.ink;
   const dotOpacity = selected ? 0.85 : income ? 1 : heavy ? 0.65 : 0.3;
-  const netText = signed(net, '');
+  const netText = signed(net, "");
 
   return (
     <Pressable
@@ -166,14 +188,20 @@ function StaticDayCell({
         styles.cell,
         cellSize,
         { backgroundColor: selected ? colors.positive : colors.card },
-        today && !selected && { borderWidth: 1.5, borderColor: colors.positive },
+        today &&
+          !selected && { borderWidth: 1.5, borderColor: colors.positive },
       ]}
     >
-      <Txt testID="day-number" variant="calendarDay" tone={selected ? 'onPositive' : 'ink'}>
+      <Txt
+        testID="day-number"
+        variant="calendarDay"
+        tone={selected ? "onPositive" : "ink"}
+        style={numberStyle}
+      >
         {day}
       </Txt>
       {hasNet &&
-        (view === 'dots' ? (
+        (view === "dots" ? (
           <View
             testID={`day-dot-${day}`}
             style={{
@@ -188,7 +216,7 @@ function StaticDayCell({
           <Txt
             testID="day-total"
             variant="calendarDayTotal"
-            tone={selected ? 'onPositive' : netTone}
+            tone={selected ? "onPositive" : netTone}
             style={selected ? styles.selectedTotal : undefined}
             numberOfLines={1}
           >
@@ -204,15 +232,26 @@ function AnimatedDayCell({
   net,
   selected,
   today = false,
-  view = 'dots',
+  view = "dots",
   pulse,
   symbol = DEFAULT_CURRENCY.symbol,
   onPress,
 }: DayCellProps) {
   const { colors } = useTheme();
-  const { cellHeight: settled, animatedCellHeight } = useCalendarDensity();
+  const {
+    cellHeight: settled,
+    animatedCellHeight,
+    numberSize,
+    indicatorHeight,
+    contentGap,
+  } = useCalendarDensity();
   // Inside a morphing week row the cell fills the row; otherwise a fixed height.
-  const cellSize = animatedCellHeight ? { flex: 1 } : { height: settled };
+  const cellSize = [
+    animatedCellHeight ? { flex: 1 } : { height: settled },
+    { gap: contentGap },
+  ];
+  const numberStyle = { fontSize: numberSize };
+  const stageStyle = { height: indicatorHeight };
   const { enabled } = useMotion();
 
   // --- Save moment bookkeeping (see header, item 5) -------------------------
@@ -222,8 +261,14 @@ function AnimatedDayCell({
   const committed = useRef(net);
   const pending = useRef<number | null>(null);
   const [held, setHeld] = useState<number | null>(null);
-  const [roll, setRoll] = useState<{ from: number; to: number; key: number } | null>(null);
-  const [float, setFloat] = useState<{ text: string; key: number } | null>(null);
+  const [roll, setRoll] = useState<{
+    from: number;
+    to: number;
+    key: number;
+  } | null>(null);
+  const [float, setFloat] = useState<{ text: string; key: number } | null>(
+    null,
+  );
 
   useEffect(() => {
     if (net === committed.current) return;
@@ -249,14 +294,18 @@ function AnimatedDayCell({
   const hasNet = shownNet !== 0;
   // Income is the only tinted total; expense stays ink (see file header).
   const income = shownNet > 0;
-  const netTone = income ? 'positive' : 'ink';
-  const netText = signed(shownNet, '');
+  const netTone = income ? "positive" : "ink";
+  const netText = signed(shownNet, "");
   const heavy = !income && Math.abs(shownNet) >= HEAVY_DAY;
 
   // On the accent tile the dot flips to the on-accent color; otherwise income
   // keeps the accent at full strength and expense is a held-back ink mark.
   const dotSize = heavy ? metrics.dayDotLarge : metrics.dayDot;
-  const dotColor = selected ? colors.onPositive : income ? colors.positive : colors.ink;
+  const dotColor = selected
+    ? colors.onPositive
+    : income
+      ? colors.positive
+      : colors.ink;
   const dotOpacity = selected ? 0.85 : income ? 1 : heavy ? 0.65 : 0.3;
 
   const scale = useSharedValue(1);
@@ -269,7 +318,7 @@ function AnimatedDayCell({
   // outline on every pulsed day the moment its cell (re)mounts — e.g. after a
   // tab switch or scrolling the month back into view.
   const pulseProgress = useSharedValue(1);
-  const viewProgress = useSharedValue(view === 'dots' ? 1 : 0);
+  const viewProgress = useSharedValue(view === "dots" ? 1 : 0);
 
   const prevSelected = useRef(selected);
   const prevHasNet = useRef(hasNet);
@@ -291,7 +340,7 @@ function AnimatedDayCell({
     });
     if (selected && !prevSelected.current) {
       scale.value = withAppSpring(1.06, springs.snap, (finished) => {
-        'worklet';
+        "worklet";
         if (finished) scale.value = withAppSpring(1, springs.snap);
       });
     }
@@ -335,7 +384,7 @@ function AnimatedDayCell({
   // value reverses cleanly from the current frame when the toggle is tapped
   // again before the 200ms crossfade settles.
   useEffect(() => {
-    const target = view === 'dots' ? 1 : 0;
+    const target = view === "dots" ? 1 : 0;
     viewProgress.value = enabled
       ? withAppTiming(target, {
           duration: durations.symbolSwap,
@@ -371,7 +420,10 @@ function AnimatedDayCell({
       pending.current = null;
       setHeld(null);
       setRoll({ from, to: net, key: pulse });
-      setFloat({ text: `+${yen(Math.abs(net) - Math.abs(from), symbol)}`, key: pulse });
+      setFloat({
+        text: `+${yen(Math.abs(net) - Math.abs(from), symbol)}`,
+        key: pulse,
+      });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pulse, enabled]);
@@ -408,7 +460,7 @@ function AnimatedDayCell({
   }));
 
   const a11yProps = {
-    accessibilityRole: 'button' as const,
+    accessibilityRole: "button" as const,
     accessibilityState: { selected },
     accessibilityLabel: strings.calendar.dayAccessibilityLabel(day),
     accessibilityValue: hasNet
@@ -417,12 +469,16 @@ function AnimatedDayCell({
   };
 
   const indicatorNode = hasNet && (
-    <View style={styles.indicatorSlot} pointerEvents="none">
+    <View style={[styles.indicatorSlot, stageStyle]} pointerEvents="none">
       <Animated.View style={[styles.indicatorLayer, dotViewStyle]}>
         <Animated.View
-          testID={view === 'dots' ? `day-dot-${day}` : undefined}
+          testID={view === "dots" ? `day-dot-${day}` : undefined}
           style={[
-            { borderRadius: metrics.pill, backgroundColor: dotColor, opacity: dotOpacity },
+            {
+              borderRadius: metrics.pill,
+              backgroundColor: dotColor,
+              opacity: dotOpacity,
+            },
             dotAnimatedStyle,
           ]}
         />
@@ -435,9 +491,9 @@ function AnimatedDayCell({
             initialValue={roll.from}
             value={roll.to}
             duration={durations.roll}
-            format={(n) => signed(n, '')}
+            format={(n) => signed(n, "")}
             variant="calendarDayTotal"
-            tone={selected ? 'onPositive' : netTone}
+            tone={selected ? "onPositive" : netTone}
             style={selected ? styles.selectedTotal : undefined}
             numberOfLines={1}
           />
@@ -445,7 +501,7 @@ function AnimatedDayCell({
           <Txt
             testID="day-total"
             variant="calendarDayTotal"
-            tone={selected ? 'onPositive' : netTone}
+            tone={selected ? "onPositive" : netTone}
             style={selected ? styles.selectedTotal : undefined}
             numberOfLines={1}
           >
@@ -466,10 +522,16 @@ function AnimatedDayCell({
           styles.cell,
           cellSize,
           { backgroundColor: selected ? colors.positive : colors.card },
-          today && !selected && { borderWidth: 1.5, borderColor: colors.positive },
+          today &&
+            !selected && { borderWidth: 1.5, borderColor: colors.positive },
         ]}
       >
-        <Txt testID="day-number" variant="calendarDay" tone={selected ? 'onPositive' : 'ink'}>
+        <Txt
+          testID="day-number"
+          variant="calendarDay"
+          tone={selected ? "onPositive" : "ink"}
+          style={numberStyle}
+        >
           {day}
         </Txt>
         {indicatorNode}
@@ -485,7 +547,8 @@ function AnimatedDayCell({
         styles.cell,
         cellSize,
         { backgroundColor: colors.card },
-        today && !selected && { borderWidth: 1.5, borderColor: colors.positive },
+        today &&
+          !selected && { borderWidth: 1.5, borderColor: colors.positive },
         cellAnimatedStyle,
       ]}
     >
@@ -493,11 +556,19 @@ function AnimatedDayCell({
         pointerEvents="none"
         style={[
           styles.fill,
-          { backgroundColor: colors.positive, borderRadius: metrics.dayCellRadius },
+          {
+            backgroundColor: colors.positive,
+            borderRadius: metrics.dayCellRadius,
+          },
           fillAnimatedStyle,
         ]}
       />
-      <Txt testID="day-number" variant="calendarDay" tone={selected ? 'onPositive' : 'ink'}>
+      <Txt
+        testID="day-number"
+        variant="calendarDay"
+        tone={selected ? "onPositive" : "ink"}
+        style={numberStyle}
+      >
         {day}
       </Txt>
       {indicatorNode}
@@ -507,7 +578,10 @@ function AnimatedDayCell({
           pointerEvents="none"
           style={[
             styles.ring,
-            { borderColor: colors.positive, borderRadius: metrics.dayCellRadius },
+            {
+              borderColor: colors.positive,
+              borderRadius: metrics.dayCellRadius,
+            },
             ringAnimatedStyle,
           ]}
         />
@@ -527,8 +601,14 @@ function SaveFloat({ day, text }: { day: number; text: string }) {
   const progress = useSharedValue(0);
   const fade = useSharedValue(1);
   useEffect(() => {
-    progress.value = withAppTiming(1, { duration: durations.float, easing: easings.standard });
-    fade.value = withAppTiming(0, { duration: durations.float, easing: easings.exit });
+    progress.value = withAppTiming(1, {
+      duration: durations.float,
+      easing: easings.standard,
+    });
+    fade.value = withAppTiming(0, {
+      duration: durations.float,
+      easing: easings.exit,
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const style = useAnimatedStyle(() => ({
@@ -537,7 +617,12 @@ function SaveFloat({ day, text }: { day: number; text: string }) {
   }));
   return (
     <Animated.View pointerEvents="none" style={[styles.float, style]}>
-      <Txt testID={`day-float-${day}`} variant="calendarDayTotal" tone="positive" numberOfLines={1}>
+      <Txt
+        testID={`day-float-${day}`}
+        variant="calendarDayTotal"
+        tone="positive"
+        numberOfLines={1}
+      >
         {text}
       </Txt>
     </Animated.View>
@@ -548,8 +633,8 @@ const styles = StyleSheet.create({
   cell: {
     height: metrics.dayCellHeight,
     borderRadius: metrics.dayCellRadius,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     gap: 2,
     paddingHorizontal: 2,
   },
@@ -557,30 +642,37 @@ const styles = StyleSheet.create({
   selectedTotal: { opacity: 0.75 },
   /** Fixed symbol stage: numbers and dots trade opacity/scale without changing
    * the day cell's measured layout or nudging the grid. */
-  indicatorSlot: { width: '100%', height: 10, position: 'relative' },
+  indicatorSlot: { width: "100%", height: 10, position: "relative" },
   indicatorLayer: {
-    position: 'absolute',
+    position: "absolute",
     top: 0,
     right: 0,
     bottom: 0,
     left: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   /** The accent fill layer: sized to exactly cover the cell, behind the
    *  content, faded in/out instead of swapping the Pressable's own
    *  `backgroundColor` — see file header. */
-  fill: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
+  fill: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 },
   /** The landing-pulse ring: inset just outside the cell edge so it reads as
    *  a halo rather than a second border sharing the cell's own edge. */
-  ring: { position: 'absolute', top: -3, left: -3, right: -3, bottom: -3, borderWidth: 1.5 },
+  ring: {
+    position: "absolute",
+    top: -3,
+    left: -3,
+    right: -3,
+    bottom: -3,
+    borderWidth: 1.5,
+  },
   /** The save float starts just above the cell's top edge, centred on it. */
   float: {
-    position: 'absolute',
+    position: "absolute",
     top: -14,
     left: -20,
     right: -20,
-    alignItems: 'center',
+    alignItems: "center",
     zIndex: 10,
   },
 });

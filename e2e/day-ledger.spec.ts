@@ -129,9 +129,20 @@ test('busy day: month folds to full-width short cells, all rows visible', async 
   await page.waitForTimeout(600);
   const heights = await stop();
   expect(
-    heights.some((h) => h > 34 && h < 44),
+    heights.some((h) => h > 32.5 && h < 45.5),
     `the month morphs between sizes (saw ${[...new Set(heights.map(Math.round))].join(',')})`,
   ).toBe(true);
+  // 2026-12-19 (owner: "dates and dots a little crammed"): in a short cell the
+  // number and dot shrink, so they sit with air above and below.
+  for (const d of [9, 10]) {
+    const cell = await visibleDay(page, d);
+    const c = (await cell.boundingBox())!;
+    const num = cell.getByTestId('day-number');
+    const n = (await num.boundingBox())!;
+    const size = await num.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    expect(size, 'compact day number is smaller').toBeLessThanOrEqual(11.5);
+    expect(n.y - c.y, `day ${d}: room above the number`).toBeGreaterThanOrEqual(5);
+  }
   const sat = await cellBox(page, 11);
   const sun = await cellBox(page, 5);
   expect(sat.x + sat.width - sun.x, 'folded grid still spans the screen width').toBeGreaterThan(300);

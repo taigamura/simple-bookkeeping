@@ -46,6 +46,7 @@ _Last updated: 2026-12-19 (overnight: simplified day list, HouseAd, forecast gua
   `attributes.submitted: true` with the relationship; it returned 500 but the
   link stuck, so verify with GET). Event PUBLISHED; rating prompt (expo-store-review) in build 74.
   Launch post drafts in `docs/marketing/launch-1.1/` (not posted).
+- **2026-12-19: 1.2.1 LIVE** (build 80 crash fix, READY_FOR_SALE; first seen by app-trends status check 2026-12-18 22:42 UTC).
 - **2026-12-10: 1.2.0 LIVE** (READY_FOR_SALE, released 2026-12-09 09:52 UTC; app-trends status check). AdMob app readiness Requires review → **Ready** (ad serving enabled).
 - **2026-12-09: 1.2.0 REJECTED** by App Review (app-trends status check; 1.1.0 still live). Reason not fetched: read ASC Resolution Center, fix, resubmit.
 - **1.2.0 REJECTED 2026-12-09 (2.3.6 Accurate Metadata, automated): app shows ads
@@ -110,7 +111,9 @@ _Last updated: 2026-12-19 (overnight: simplified day list, HouseAd, forecast gua
   revert: these are separate commits after `eee59b8` on `feat/ledger-calc`. **1.2.2 (83) uploaded to
   TestFlight 2026-12-19 03:5x JST** (`84709fd`, `build-1797622123611.ipa`, EAS submission
   `120cd9cf`); not submitted for review. Build 82 died at codesign (errSecInternalComponent)
-  while another app's Unity build swapped the Mac's keychain list; rerun after it finished.
+  while another app's Unity build swapped the Mac's keychain list; rerun after it finished. Compact
+  cells then got a smaller number (11pt) and dot stage (owner: "dates and dots a little
+  crammed"), via `calendarDensity`.
 
 - **Banner ads + Remove ads (ADR-0009, 2026-12-04, for 1.2.0):** one 320×50
   banner at the TOP of both tabs (under the safe area, above the header;
