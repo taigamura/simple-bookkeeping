@@ -5,9 +5,16 @@ Claude session by `.claude/hooks/session-context.sh`. **Update it in the same
 change whenever a release ships, a decision lands, or an open item closes.**
 Keep it under ~60 lines; durable reasoning belongs in `docs/adr/`.
 
-_Last updated: 2026-12-19 (overnight: simplified day list, HouseAd, forecast guard)_
+_Last updated: 2026-12-21 (1.2.2 merged to main + submitted)_
 
 ## Release
+
+- **2026-12-21: 1.2.2 SUBMITTED (owner go), WAITING_FOR_REVIEW.** PR #159 merged
+  (merge commit `018d4ed`, per-change commits kept for revert; pre-change tag
+  `revert/pre-ledger-calc`). Version `963a6af2` (AFTER_APPROVAL, build 84 =
+  `853f7c4` code), review submission `3bd6bdd1`. whatsNew = simpler day list +
+  folding calendar + familiar keypad (store.config.json). Fixed the ai.spec Summary
+  nudge baseline (68befbb had captured stale June category rows; CI renders "No spending").
 
 - **2026-12-18: 1.2.1 = crash fix (pm suito-1217-1), internal TestFlight only.** 1.2.0 (79)
   aborted on device (SIGABRT, worklets AnimationFrameBatchinator) when T-C return-to-today
