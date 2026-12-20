@@ -6,7 +6,7 @@
 import type { RecurrenceRule, Transaction } from '../domain';
 import { DEFAULT_STATE, type AppState } from '../store/schema';
 import type { Fact } from './contract';
-import { buildForecastFacts } from './forecast';
+import { buildForecastFacts, forecastLine } from './forecast';
 
 let n = 0;
 const tx = (over: Partial<Transaction>): Transaction => ({
@@ -128,5 +128,30 @@ describe('buildForecastFacts', () => {
     const f = byId(buildForecastFacts(state({ entries: fiveDays() }), { y: 2026, m: 9, day: 5 }, 'ja'));
     expect(f['forecast-budget-gap']).toBeUndefined();
     expect(f['forecast-month-end'].tone).toBe('neutral');
+  });
+});
+
+describe('forecastLine (2026-12-19: the model wandered off the forecast on device)', () => {
+  const facts: Fact[] = [
+    { id: 'forecast-month-end', label: 'x', display: '¥120,000', value: 120000, tone: 'neutral' },
+    { id: 'forecast-spent', label: 'y', display: '¥40,000', value: 40000, tone: 'neutral' },
+  ];
+  it('keeps a draft that cites the month-end projection and talks to "you"', () => {
+    const text = 'At this pace you end the month near {f:forecast-month-end}.';
+    expect(forecastLine(text, facts, 'en')).toBe(text);
+  });
+  it('falls back to a fixed line when the draft skips the projection', () => {
+    expect(forecastLine('You spent {f:forecast-spent} so far.', facts, 'en')).toBe(
+      'At this pace the month ends near {f:forecast-month-end}.',
+    );
+  });
+  it('falls back when the draft says we/us/our; a skip stays silent', () => {
+    expect(forecastLine('{f:forecast-month-end} keeps us on track.', facts, 'en')).toBe(
+      'At this pace the month ends near {f:forecast-month-end}.',
+    );
+    expect(forecastLine(null, facts, 'en')).toBeNull();
+    expect(forecastLine('{f:forecast-spent}だけ使いました。', facts, 'ja')).toBe(
+      'このペースだと月末は {f:forecast-month-end} になりそう。',
+    );
   });
 });

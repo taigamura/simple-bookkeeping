@@ -74,6 +74,10 @@ export interface Strings {
     dayAccessibilityLabel: (day: number) => string;
     dayNetAccessibilityValue: (value: string) => string;
     emptyDay: string;
+    /** Day receipt header: how many entries the selected day has. */
+    dayItems: (n: number) => string;
+    /** Day receipt footer label. */
+    dayTotal: string;
   };
   summary: {
     netThisMonth: string;
@@ -385,6 +389,9 @@ export interface Strings {
     restoredTitle: string;
     restoredMessage: string;
     notFoundTitle: string;
+    /** The house card that holds the banner band when AdMob has no fill. */
+    houseTitle: string;
+    houseA11y: string;
     notFoundMessage: string;
     unavailableTitle: string;
     unavailableMessage: string;
@@ -433,6 +440,8 @@ export const en: Strings = {
     dayAccessibilityLabel: (day) => `Day ${day}`,
     dayNetAccessibilityValue: (value) => `Net ${value}`,
     emptyDay: 'No entries this day. Tap ＋ to add one.',
+    dayItems: (n) => `${n} ${n === 1 ? 'item' : 'items'}`,
+    dayTotal: 'Total',
   },
   summary: {
     netThisMonth: 'Net this month',
@@ -756,6 +765,8 @@ export const en: Strings = {
     restoredTitle: 'Purchase restored',
     restoredMessage: 'Ads are off on this device.',
     notFoundTitle: 'Nothing to restore',
+    houseTitle: 'Keep Suito ad-free',
+    houseA11y: 'Remove ads',
     notFoundMessage: 'No Remove ads purchase was found for this Apple Account.',
     unavailableTitle: 'App Store unavailable',
     unavailableMessage: 'Could not reach the App Store. Please try again later.',
@@ -804,6 +815,8 @@ export const ja: Strings = {
     dayAccessibilityLabel: (day) => `${day}日`,
     dayNetAccessibilityValue: (value) => `収支 ${value}`,
     emptyDay: 'この日の記録はありません。＋をタップして追加しましょう。',
+    dayItems: (n) => `${n} 件`,
+    dayTotal: '合計',
   },
   summary: {
     netThisMonth: '今月の収支',
@@ -1116,6 +1129,8 @@ export const ja: Strings = {
     restoredTitle: '購入を復元しました',
     restoredMessage: 'このデバイスでは広告が表示されません。',
     notFoundTitle: '復元できる購入がありません',
+    houseTitle: 'Suitoを広告なしで',
+    houseA11y: '広告を削除',
     notFoundMessage: 'このApple Accountで「広告を削除」の購入が見つかりませんでした。',
     unavailableTitle: 'App Storeに接続できません',
     unavailableMessage: 'App Storeに接続できませんでした。しばらくしてからもう一度お試しください。',

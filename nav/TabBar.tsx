@@ -1,9 +1,12 @@
 /**
- * TabBar — the floating Liquid Glass bar (Apple's iOS-26 toolbar model, adopted
- * for decision 3's two tabs + center ＋). Two tabs (Calendar · Summary) flank a
- * solid accent ＋ that opens the Entry sheet. No react-navigation: it reflects/
- * sets the root's `tab` and fires `onAdd`. Tabs use Feather calendar + bar-chart;
- * the ＋ uses plus (decision 6).
+ * TabBar — the floating Liquid Glass bar for web/Android, drawn to match the
+ * iOS 26 system bar the iPhone build uses (owner screenshot, 2026-12-18): a
+ * glass capsule holding the two tabs (Calendar · Summary, equal halves, the
+ * selected one in an inset pill) and, beside it on the right, a separate glass
+ * circle ＋ that opens the Entry sheet (the native `role: 'search'` slot). No
+ * accent fill and no glow on the ＋. No react-navigation: it reflects/sets the
+ * root's `tab` and fires `onAdd`. Icons are the filled Ionicons closest to the
+ * SF Symbols the native bar uses (calendar, chart.bar.fill).
  *
  * ## The glass is the OS material, not a fake
  *
@@ -48,7 +51,7 @@
  * is an additive delta resting at 0, not an absolute scale resting at 1, because
  * `withSequence` resolves to `0` under the reanimated jest mock.
  */
-import { Feather } from '@expo/vector-icons';
+import { Feather, Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -63,8 +66,6 @@ import {
   useMotion,
   metrics,
   springs,
-  glowFor,
-  shadows,
   withAppSequence,
   withAppSpring,
   Txt,
@@ -85,12 +86,12 @@ interface TabBarProps {
 interface TabDef {
   key: Tab;
   label: string;
-  icon: React.ComponentProps<typeof Feather>['name'];
+  icon: React.ComponentProps<typeof Ionicons>['name'];
 }
 
 const TABS: TabDef[] = [
   { key: 'calendar', label: strings.nav.calendar, icon: 'calendar' },
-  { key: 'summary', label: strings.nav.summary, icon: 'bar-chart-2' },
+  { key: 'summary', label: strings.nav.summary, icon: 'stats-chart' },
 ];
 
 /** A tab's onLayout frame, in the row's coordinates. */
@@ -105,12 +106,11 @@ function sameFrame(a: TabFrame, b: TabFrame): boolean {
   return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 }
 
-/** Horizontal inset of the lens inside a tab's frame, and its fixed height. The
- *  height nearly fills the bar's interior (the ＋ tile is 54) so the selected
- *  pill reads as a sibling of the ＋, not a short chip. Same on every platform —
- *  the OS glass and the fallback share this geometry. */
-const LENS_INSET = 6;
-const LENS_HEIGHT = 54;
+/** Inset of the selection pill inside its half of the capsule, on all sides
+ *  (~4pt on device). Same on every platform: the OS glass and the fallback
+ *  share this geometry. */
+const LENS_INSET = 4;
+const LENS_HEIGHT = metrics.tabBarRowHeight - LENS_INSET * 2;
 
 /**
  * Material recipe. `tintColor` feeds the native `GlassView`; the rest are the
@@ -125,18 +125,19 @@ function glass(mode: ThemeMode, accent: string) {
     lensTint: hexA(accent, dark ? 0.22 : 0.14),
     // ---- fallback (non-iOS-26) ----
     barIntensity: Platform.OS === 'ios' ? 55 : 40,
-    barFill: dark ? 'rgba(28,30,38,0.42)' : 'rgba(252,252,254,0.55)',
+    barFill: dark ? 'rgba(30,31,36,0.86)' : 'rgba(250,250,252,0.82)',
     barEdge: dark ? 'rgba(255,255,255,0.14)' : 'rgba(20,22,32,0.10)',
     barSheen: dark
       ? (['rgba(255,255,255,0.16)', 'rgba(255,255,255,0)'] as const)
       : (['rgba(255,255,255,0.7)', 'rgba(255,255,255,0)'] as const),
     lensBlur: Platform.OS === 'ios' ? 22 : 16,
-    lensFill: hexA(accent, dark ? 0.16 : 0.1),
-    lensEdge: dark ? 'rgba(255,255,255,0.4)' : 'rgba(255,255,255,0.7)',
+    // The device's selected pill is a darker well in dark mode, a soft grey in light.
+    lensFill: dark ? 'rgba(8,8,10,0.9)' : 'rgba(22,22,26,0.07)',
+    lensEdge: dark ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.7)',
     lensSpecular: dark
-      ? (['rgba(255,255,255,0.45)', 'rgba(255,255,255,0)'] as const)
-      : (['rgba(255,255,255,0.75)', 'rgba(255,255,255,0)'] as const),
-    lensDepth: ['rgba(8,10,22,0)', dark ? 'rgba(0,0,0,0.28)' : 'rgba(8,10,22,0.14)'] as const,
+      ? (['rgba(255,255,255,0.05)', 'rgba(255,255,255,0)'] as const)
+      : (['rgba(255,255,255,0.6)', 'rgba(255,255,255,0)'] as const),
+    lensDepth: ['rgba(8,10,22,0)', dark ? 'rgba(0,0,0,0.1)' : 'rgba(8,10,22,0.04)'] as const,
   };
 }
 
@@ -189,37 +190,38 @@ export function TabBar({ tab, onSelect, onAdd }: TabBarProps) {
     };
   });
 
+  // The ＋ wears the same glass as the capsule (the native bar draws it as its
+  // own glass circle), so its material is the bar's, re-rendered in its clip.
+  const barMaterial = NATIVE_GLASS ? (
+    <GlassView glassEffectStyle="regular" colorScheme={g.scheme} style={StyleSheet.absoluteFill} />
+  ) : (
+    <>
+      <BlurView intensity={g.barIntensity} tint={g.tint} style={StyleSheet.absoluteFill} />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: g.barFill }]} />
+      <LinearGradient
+        colors={g.barSheen}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0, y: 1 }}
+        locations={[0, 0.55]}
+        pointerEvents="none"
+        style={StyleSheet.absoluteFill}
+      />
+    </>
+  );
+
   return (
-    // box-none: the capsule captures its own touches; the empty margins on either
-    // side let taps fall through to the content beneath the floating bar.
+    // box-none: the bar row captures its own touches; the margins let taps fall
+    // through to the content beneath the floating bar.
     <View
       pointerEvents="box-none"
       style={[styles.wrapper, { bottom: insets.bottom + metrics.tabBarFloatMargin }]}
     >
-      {/* Shadow on its own node (no overflow) so iOS doesn't clip it. */}
-      <View testID="tab-bar" style={styles.float}>
-        <View style={[styles.capsule, NATIVE_GLASS ? null : { borderColor: g.barEdge }]}>
-          {/* Bar material. */}
-          {NATIVE_GLASS ? (
-            <GlassView
-              glassEffectStyle="regular"
-              colorScheme={g.scheme}
-              style={StyleSheet.absoluteFill}
-            />
-          ) : (
-            <>
-              <BlurView intensity={g.barIntensity} tint={g.tint} style={StyleSheet.absoluteFill} />
-              <View style={[StyleSheet.absoluteFill, { backgroundColor: g.barFill }]} />
-              <LinearGradient
-                colors={g.barSheen}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 0, y: 1 }}
-                locations={[0, 0.55]}
-                pointerEvents="none"
-                style={StyleSheet.absoluteFill}
-              />
-            </>
-          )}
+      <View testID="tab-bar" pointerEvents="box-none" style={styles.bar}>
+        <View
+          testID="tab-capsule"
+          style={[styles.capsule, NATIVE_GLASS ? null : { borderColor: g.barEdge }]}
+        >
+          {barMaterial}
 
           <View style={styles.row}>
             {/* One shared selection lens, behind the glyphs, sliding between tabs. */}
@@ -286,29 +288,6 @@ export function TabBar({ tab, onSelect, onAdd }: TabBarProps) {
               onPress={onSelect}
               onMeasure={onMeasure}
             />
-
-            <PressScale
-              scale="control"
-              onPress={onAdd}
-              accessibilityRole="button"
-              accessibilityLabel={strings.nav.addEntry}
-              style={({ pressed }) => [
-                styles.fab,
-                glowFor(colors.positive),
-                { backgroundColor: colors.positive, opacity: pressed ? 0.85 : 1 },
-              ]}
-            >
-              <LinearGradient
-                colors={['rgba(255,255,255,0.28)', 'rgba(255,255,255,0)'] as const}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 0, y: 1 }}
-                locations={[0, 0.6]}
-                pointerEvents="none"
-                style={styles.fabGloss}
-              />
-              <Feather name="plus" size={24} color={colors.onPositive} />
-            </PressScale>
-
             <TabButton
               def={TABS[1]}
               index={1}
@@ -318,6 +297,21 @@ export function TabBar({ tab, onSelect, onAdd }: TabBarProps) {
             />
           </View>
         </View>
+
+        <PressScale
+          scale="control"
+          onPress={onAdd}
+          accessibilityRole="button"
+          accessibilityLabel={strings.nav.addEntry}
+          style={({ pressed }) => [
+            styles.fab,
+            NATIVE_GLASS ? null : { borderColor: g.barEdge },
+            { opacity: pressed ? 0.85 : 1 },
+          ]}
+        >
+          {barMaterial}
+          <Feather name="plus" size={30} color={colors.ink} />
+        </PressScale>
       </View>
     </View>
   );
@@ -383,13 +377,13 @@ function TabButton({
     >
       <View style={styles.iconStack}>
         <Animated.View style={inactiveIconStyle}>
-          <Feather name={def.icon} size={20} color={colors.dim} />
+          <Ionicons name={def.icon} size={24} color={colors.ink} />
         </Animated.View>
         <Animated.View style={[styles.iconStackLayer, activeIconStyle]}>
-          <Feather name={def.icon} size={20} color={colors.positive} />
+          <Ionicons name={def.icon} size={24} color={colors.positive} />
         </Animated.View>
       </View>
-      <Txt variant="microLabel" tone={active ? 'positive' : 'dim'} style={styles.tabLabel}>
+      <Txt variant="secondary" tone={active ? 'positive' : 'ink'} style={styles.tabLabel}>
         {def.label}
       </Txt>
     </Pressable>
@@ -399,39 +393,35 @@ function TabButton({
 const styles = StyleSheet.create({
   wrapper: {
     position: 'absolute',
-    left: 0,
-    right: 0,
-    alignItems: 'center',
+    left: metrics.tabBarSideMargin,
+    right: metrics.tabBarSideMargin,
   },
-  float: {
-    borderRadius: metrics.pill,
-    ...shadows.card,
-    shadowOpacity: 0.16,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 10 },
+  bar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   capsule: {
+    flex: 1,
+    height: metrics.tabBarRowHeight,
     borderRadius: metrics.pill,
     borderWidth: NATIVE_GLASS ? 0 : StyleSheet.hairlineWidth,
     overflow: 'hidden',
-    paddingHorizontal: 8,
   },
   row: {
+    flex: 1,
     flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 7,
+    alignItems: 'stretch',
   },
   tab: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
-    paddingHorizontal: 18,
-    paddingVertical: 8,
+    gap: 3,
   },
-  tabLabel: { marginTop: 1 },
-  // The shared selection lens; left/top/height set inline from the measured tab
-  // frames, width + translateX animated. Height matches the ＋ tile (54) and it
-  // is centred on the tab, so the selected pill sits level with the ＋.
+  tabLabel: { fontSize: 12, fontWeight: '600' },
+  // The shared selection pill; left/top/height set inline from the measured tab
+  // frames, width + translateX animated.
   lens: {
     position: 'absolute',
   },
@@ -454,16 +444,15 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
   },
-  iconStack: { width: 20, height: 20 },
+  iconStack: { width: 24, height: 24 },
   iconStackLayer: { position: 'absolute', top: 0, left: 0 },
   fab: {
-    width: metrics.fabSize,
-    height: metrics.fabSize,
-    borderRadius: metrics.fabRadius,
+    width: metrics.tabBarRowHeight,
+    height: metrics.tabBarRowHeight,
+    borderRadius: metrics.tabBarRowHeight / 2,
+    borderWidth: NATIVE_GLASS ? 0 : StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
-    marginHorizontal: 6,
     overflow: 'hidden',
   },
-  fabGloss: { position: 'absolute', top: 0, left: 0, right: 0, height: '60%' },
 });

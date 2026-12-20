@@ -19,13 +19,14 @@ jest.mock('react-native-reanimated', () => require('react-native-reanimated/mock
 // loads the glyph font in an async effect and then `setState`s. Under jest that
 // resolves after the test body has returned, so every render of an icon emits an
 // "update was not wrapped in act(...)" warning — noise that buries real warnings
-// (#73). Feather is the only set the app uses; swap it for a synchronous stub
-// that forwards props (testID, accessibilityLabel) so queries still resolve.
+// (#73). The app uses Feather, plus Ionicons for the web tab bar's filled icons;
+// swap both for a synchronous stub that forwards props (testID,
+// accessibilityLabel) so queries still resolve.
 jest.mock('@expo/vector-icons', () => {
   const { Text } = require('react-native');
   const React = require('react');
   const Feather = ({ name, ...props }) => React.createElement(Text, props, name);
-  return { Feather };
+  return { Feather, Ionicons: Feather };
 });
 
 // `expo-blur`'s BlurView is a native view with no jest implementation (it throws

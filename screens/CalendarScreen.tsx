@@ -57,9 +57,15 @@
  * the pre-AI layout.
  */
 import { Feather } from '@expo/vector-icons';
-import React, { useEffect, useRef } from 'react';
-import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import Animated, { FadeIn, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import React, { useEffect, useRef, useState } from 'react';
+import { ScrollView, StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import Animated, {
+  FadeIn,
+  interpolate,
+  useAnimatedStyle,
+  useDerivedValue,
+  useSharedValue,
+} from 'react-native-reanimated';
 
 import { useCalendarAi, type CalendarAiInput } from '../ai/useCalendarAi';
 
@@ -85,6 +91,7 @@ import {
 import { strings } from '../i18n';
 import { AnimatedNumber, ListRow, MonthPager, PressScale } from '../ui';
 import type { TodayGlide } from '../ui/CalendarGrid';
+import { COMPACT, CalendarDensityContext, ROOMY } from '../ui/calendarDensity';
 import {
   useTheme,
   metrics,
@@ -108,6 +115,26 @@ import type Swipeable from 'react-native-gesture-handler/Swipeable';
 const TITLE_TRAVEL = 12;
 /** Small settle for the grid when the Calendar tab is mounted from Summary. */
 const GRID_TRAVEL = 14;
+
+/**
+ * Day list C2 fold (owner pick, 2026-12-18): the day's receipt gets the room it
+ * needs and the month the rest. The receipt's height is estimated from its row
+ * count (rows are a fixed 40pt); when it would not fit under the full-size
+ * month on this screen, the month folds: full width, shorter cells, and the
+ * In/Out/Net strip slides away, the two sizes morphing into each other
+ * (simplified 2026-12-19, owner: "still a bit crammed"). Estimating (rather
+ * than measuring the receipt) keeps the decision from feeding back on its own
+ * layout.
+ */
+const LEDGER_ROW_H = 44;
+/** Receipt chrome: card padding + the header line (date · day total). */
+const RECEIPT_CHROME = 50;
+/** Fold morph length. */
+const FOLD_MS = 320;
+/** The empty receipt's message block, in row units. */
+const EMPTY_ROWS = 1.5;
+/** First-frame guess for the roomy top block (header + strip + month), before it is measured. */
+const ROOMY_TOP_GUESS = 500;
 
 /** Suito AI inputs (PRD #145). The host passes the full state (repeat
  *  detection needs history beyond the visible months) and its `updateAi`. */
@@ -199,6 +226,57 @@ export function CalendarScreen({
   const budgetActive = isBudgetActive(budgetMode, budgets, totalBudget);
   const remaining = getRemainingBudget(budgetMode, budgets, totalBudget, month);
   const lines = useCalendarAi(ai ?? null, { y, m, day });
+
+  // C2 fold: measured screen height vs. roomy top block + estimated receipt.
+  const [screenH, setScreenH] = useState(0);
+  const [roomyTopH, setRoomyTopH] = useState(ROOMY_TOP_GUESS);
+  const receiptNeed =
+    10 +
+    RECEIPT_CHROME +
+    LEDGER_ROW_H * Math.max(rows.length, EMPTY_ROWS) +
+    (lines.dayNoteExpected ? 22 : 0) +
+    (lines.repeat ? 54 : 0);
+  const compact = screenH > 0 && roomyTopH + receiptNeed > screenH;
+  const onScreenLayout = (e: LayoutChangeEvent) => {
+    const h = e.nativeEvent.layout.height;
+    if (h > 0 && h !== screenH) setScreenH(h);
+  };
+  // Only the settled roomy block decides the fold. The morph lays out every
+  // frame, so commit the height once it has been still for a beat.
+  const topTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (topTimer.current) clearTimeout(topTimer.current);
+  }, []);
+  const onTopLayout = (e: LayoutChangeEvent) => {
+    const h = e.nativeEvent.layout.height;
+    if (topTimer.current) clearTimeout(topTimer.current);
+    if (compact || h <= 0) return;
+    topTimer.current = setTimeout(() => {
+      setRoomyTopH((prev) => (Math.abs(h - prev) > 0.5 ? h : prev));
+    }, FOLD_MS + 80);
+  };
+
+  // The fold as one progress value (0 roomy, 1 folded): cell height and the
+  // strip's height/opacity follow it, so the month morphs instead of cutting.
+  // Reduced motion: withAppTiming lands instantly.
+  const fold = useSharedValue(compact ? 1 : 0);
+  useEffect(() => {
+    fold.value = withAppTiming(compact ? 1 : 0, { duration: FOLD_MS, easing: easings.standard });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [compact]);
+  const cellH = useDerivedValue(() =>
+    interpolate(fold.value, [0, 1], [ROOMY.cellHeight, COMPACT.cellHeight]),
+  );
+  const density = React.useMemo(
+    () => ({ ...(compact ? COMPACT : ROOMY), animatedCellHeight: cellH }),
+    [compact, cellH],
+  );
+  const stripH = useSharedValue(0);
+  const stripStyle = useAnimatedStyle(() =>
+    stripH.value > 0
+      ? { height: stripH.value * (1 - fold.value), opacity: 1 - fold.value }
+      : { opacity: 1 - fold.value },
+  );
   const lineEntering = enabled ? FadeIn.duration(durations.base).reduceMotion(ReduceMotion.Never) : undefined;
 
   // Title block direction cue: which way the displayed month moved, derived
@@ -299,6 +377,7 @@ export function CalendarScreen({
   return (
     <View
       style={styles.screen}
+      onLayout={onScreenLayout}
       onStartShouldSetResponderCapture={(event) => {
         // The active Delete control lives in the rightmost action zone. It is
         // part of the swipe row, not an outside tap, so do not close it before
@@ -310,123 +389,150 @@ export function CalendarScreen({
         return false;
       }}
     >
-      <View style={styles.header}>
-        <Animated.View style={[styles.titleBlock, enabled && titleAnimatedStyle]}>
-          <Txt variant="screenTitle">
-            {MONTH_NAMES[m]}{' '}
-            {/* `faint` is legible only at this size — see Colors.faint. */}
-            <Txt variant="screenTitleYear" tone="faint">
-              {y}
-            </Txt>
-          </Txt>
-          <Txt variant="screenSubtitle" tone="dim" style={styles.subtitle}>
-            {strings.calendar.entriesThisMonth(month.length)}
-          </Txt>
-        </Animated.View>
-        <View style={styles.headerActions}>
-          <IconButton
-            name="chevron-left"
-            accessibilityLabel={strings.calendar.previousMonth}
-            onPress={onPrevMonth}
-          />
-          <IconButton
-            name="chevron-right"
-            accessibilityLabel={strings.calendar.nextMonth}
-            onPress={onNextMonth}
-          />
-          {/* Labelled by the view it switches *to*, so the icon and the label
-              agree about what a tap does. */}
-          <CalendarViewToggleButton view={view} onPress={onToggleView} />
-          <ThemeToggleButton />
-          <IconButton name="settings" accessibilityLabel={strings.nav.settings} onPress={onSettings} />
-        </View>
-      </View>
-
-      <View style={[styles.strip, { borderColor: colors.line }]}>
-        <StripCol
-          label={strings.calendar.in}
-          value={income(month)}
-          format={(n) => yen(n, symbol)}
-          tone="positive"
-        />
-        <StripCol
-          label={strings.calendar.out}
-          value={expense(month)}
-          format={(n) => yen(n, symbol)}
-          tone="ink"
-        />
-        <StripCol
-          label={strings.calendar.net}
-          value={monthNet(month)}
-          format={(n) => signed(n, symbol)}
-          tone="ink"
-          strong
-        />
-        {/* BUDGET column (#50/#66): only exists once any budget is active in the
-            current mode, so the strip stays three columns until opted in.
-            Remaining is a magnitude while positive; overspend shows the true
-            negative (signed, amber `warning`), never clamped to zero. Amber
-            rather than red: over-budget wants attention, not the "error" weight
-            red carries for destructive actions (ADR-0002). */}
-        {budgetActive && (
-          <StripCol
-            label={strings.calendar.budget}
-            value={remaining}
-            format={(n) => (n < 0 ? signed(n, symbol) : yen(n, symbol))}
-            tone={remaining < 0 ? 'warning' : 'ink'}
-          />
-        )}
-      </View>
-
-      {lines.enabled && (
-        <View style={styles.forecastSlot} testID="ai-forecast-slot">
-          {lines.forecast !== null && (
-            <Animated.View
-              entering={lineEntering}
-              testID="ai-forecast"
-              style={styles.forecastLine}
-              accessible
-              accessibilityLabel={`${strings.ai.calendar.forecastLabel}: ${lines.forecast}`}
-            >
-              <Feather name="trending-up" size={12} color={colors.positive} />
-              <Txt variant="secondary" tone="muted" numberOfLines={1} style={styles.flex}>
-                {lines.forecast}
+      <View onLayout={onTopLayout}>
+        <View style={styles.header}>
+          <Animated.View style={[styles.titleBlock, enabled && titleAnimatedStyle]}>
+            <Txt variant="screenTitle">
+              {MONTH_NAMES[m]}{' '}
+              {/* `faint` is legible only at this size — see Colors.faint. */}
+              <Txt variant="screenTitleYear" tone="faint">
+                {y}
               </Txt>
-            </Animated.View>
-          )}
+            </Txt>
+            <Txt variant="screenSubtitle" tone="dim" style={styles.subtitle}>
+              {strings.calendar.entriesThisMonth(month.length)}
+            </Txt>
+          </Animated.View>
+          <View style={styles.headerActions}>
+            <IconButton
+              name="chevron-left"
+              accessibilityLabel={strings.calendar.previousMonth}
+              onPress={onPrevMonth}
+            />
+            <IconButton
+              name="chevron-right"
+              accessibilityLabel={strings.calendar.nextMonth}
+              onPress={onNextMonth}
+            />
+            {/* Labelled by the view it switches *to*, so the icon and the label
+                agree about what a tap does. */}
+            <CalendarViewToggleButton view={view} onPress={onToggleView} />
+            <ThemeToggleButton />
+            <IconButton name="settings" accessibilityLabel={strings.nav.settings} onPress={onSettings} />
+          </View>
         </View>
-      )}
 
-      <Animated.View style={enabled && gridAnimatedStyle}>
-        <MonthPager
-          entries={entries}
-          y={y}
-          m={m}
-          selectedDay={day}
-          today={today}
-          view={view}
-          pulseY={pulseY}
-          pulseM={pulseM}
-          pulseDay={pulseDay}
-          pulseNonce={pulseNonce}
-          glide={todayGlide}
-          onSelectDay={onSelectDay}
-          onMonthChange={onMonthChange}
-        />
-      </Animated.View>
+        <Animated.View
+          testID="month-strip"
+          style={[styles.stripClip, stripStyle]}
+          pointerEvents={compact ? 'none' : 'auto'}
+          accessibilityElementsHidden={compact}
+          importantForAccessibility={compact ? 'no-hide-descendants' : 'auto'}
+        >
+          <View
+            style={styles.stripBox}
+            onLayout={(e) => {
+              const h = e.nativeEvent.layout.height;
+              if (h > 0 && stripH.value === 0) stripH.value = h;
+            }}
+          >
+          <View style={[styles.strip, { borderColor: colors.line }]}>
+            <StripCol
+              label={strings.calendar.in}
+              value={income(month)}
+              format={(n) => yen(n, symbol)}
+              tone="positive"
+            />
+            <StripCol
+              label={strings.calendar.out}
+              value={expense(month)}
+              format={(n) => yen(n, symbol)}
+              tone="ink"
+            />
+            <StripCol
+              label={strings.calendar.net}
+              value={monthNet(month)}
+              format={(n) => signed(n, symbol)}
+              tone="ink"
+              strong
+            />
+            {/* BUDGET column (#50/#66): only exists once any budget is active in the
+                current mode, so the strip stays three columns until opted in.
+                Remaining is a magnitude while positive; overspend shows the true
+                negative (signed, amber `warning`), never clamped to zero. Amber
+                rather than red: over-budget wants attention, not the "error" weight
+                red carries for destructive actions (ADR-0002). */}
+            {budgetActive && (
+              <StripCol
+                label={strings.calendar.budget}
+                value={remaining}
+                format={(n) => (n < 0 ? signed(n, symbol) : yen(n, symbol))}
+                tone={remaining < 0 ? 'warning' : 'ink'}
+              />
+            )}
+          </View>
+          </View>
+        </Animated.View>
+
+        {lines.enabled && (
+          <View style={styles.forecastSlot} testID="ai-forecast-slot">
+            {lines.forecast !== null && (
+              <Animated.View
+                entering={lineEntering}
+                testID="ai-forecast"
+                style={styles.forecastLine}
+                accessible
+                accessibilityLabel={`${strings.ai.calendar.forecastLabel}: ${lines.forecast}`}
+              >
+                <Feather name="trending-up" size={12} color={colors.positive} />
+                <Txt variant="secondary" tone="muted" numberOfLines={1} style={styles.flex}>
+                  {lines.forecast}
+                </Txt>
+              </Animated.View>
+            )}
+          </View>
+        )}
+
+        <CalendarDensityContext.Provider value={density}>
+          <Animated.View style={enabled && gridAnimatedStyle}>
+            <MonthPager
+              entries={entries}
+              y={y}
+              m={m}
+              selectedDay={day}
+              today={today}
+              view={compact ? 'dots' : view}
+              pulseY={pulseY}
+              pulseM={pulseM}
+              pulseDay={pulseDay}
+              pulseNonce={pulseNonce}
+              glide={todayGlide}
+              onSelectDay={onSelectDay}
+              onMonthChange={onMonthChange}
+            />
+          </Animated.View>
+        </CalendarDensityContext.Provider>
+      </View>
 
       <Animated.View style={[styles.dayList, enabled && dayListAnimatedStyle]}>
-        <View style={[styles.dayHeader, { borderBottomColor: colors.line }]}>
+        {/* The day (Day list C2, simplified 2026-12-19): date · day total, then
+            one-line rows. No rules, count or footer. */}
+        <View testID="day-receipt" style={[styles.receipt, { backgroundColor: colors.card }]}>
           <View style={styles.dayHeaderRow}>
             <Txt variant="microLabel" tone="muted">
               {dayLabel(y, m, day)}
             </Txt>
-            <AnimatedNumber
-              value={dNet}
-              format={(n) => signed(n, symbol)}
-              variant="inlineAmount"
-              tone={netTone(dNet)}
-            />
+            {rows.length > 0 && (
+              <View testID="receipt-total">
+                <AnimatedNumber
+                  value={dNet}
+                  format={(n) => signed(n, symbol)}
+                  variant="inlineAmount"
+                  tone={netTone(dNet)}
+                  style={styles.totalAmount}
+                />
+              </View>
+            )}
           </View>
           {lines.dayNoteExpected && (
             <View style={styles.dayNoteSlot} testID="ai-day-note-slot">
@@ -444,47 +550,47 @@ export function CalendarScreen({
               )}
             </View>
           )}
-        </View>
+          {/* Repeat suggestion: under the day note, above the day's rows. */}
+          {lines.repeat && ai && (
+            <RepeatSuggestionRow
+              text={lines.repeat.text}
+              entering={lineEntering}
+              onAccept={() => ai.onAcceptRepeat(lines.repeat!.entry)}
+              onDismiss={() => lines.dismissRepeat(lines.repeat!.key)}
+            />
+          )}
 
-        {lines.repeat && ai && (
-          <RepeatSuggestionRow
-            text={lines.repeat.text}
-            entering={lineEntering}
-            onAccept={() => ai.onAcceptRepeat(lines.repeat!.entry)}
-            onDismiss={() => lines.dismissRepeat(lines.repeat!.key)}
-          />
-        )}
-
-        {rows.length === 0 ? (
-          <View style={styles.empty}>
-            <Txt variant="secondary" tone="dim" style={styles.emptyText}>
-              {strings.calendar.emptyDay}
-            </Txt>
-          </View>
-        ) : (
-          <ScrollView
-            testID="day-list"
-            contentContainerStyle={styles.list}
-            showsVerticalScrollIndicator={false}
-          >
-            <View style={styles.dayCard}>
-              {rows.map((entry, i) => (
-                <ListRow
-                  key={entry.id}
-                  entry={entry}
-                  symbol={symbol}
-                  first={i === 0}
-                  onPress={() => onEditEntry(entry)}
-                  onDelete={onDeleteEntry ? () => onDeleteEntry(entry) : undefined}
-                  onSwipeableOpen={(swipeable) => {
-                    openSwipeable.current?.close();
-                    openSwipeable.current = swipeable;
-                  }}
-                />
-              ))}
+          {rows.length === 0 ? (
+            <View style={styles.empty}>
+              <Txt variant="secondary" tone="dim" style={styles.emptyText}>
+                {strings.calendar.emptyDay}
+              </Txt>
             </View>
-          </ScrollView>
-        )}
+          ) : (
+            <ScrollView
+                testID="day-list"
+                style={styles.receiptScroll}
+                contentContainerStyle={styles.list}
+                showsVerticalScrollIndicator={false}
+              >
+                {rows.map((entry, i) => (
+                  <ListRow
+                    key={entry.id}
+                    variant="ledger"
+                    entry={entry}
+                    symbol={symbol}
+                    first={i === 0}
+                    onPress={() => onEditEntry(entry)}
+                    onDelete={onDeleteEntry ? () => onDeleteEntry(entry) : undefined}
+                    onSwipeableOpen={(swipeable) => {
+                      openSwipeable.current?.close();
+                      openSwipeable.current = swipeable;
+                    }}
+                  />
+                ))}
+              </ScrollView>
+          )}
+        </View>
       </Animated.View>
     </View>
   );
@@ -505,7 +611,7 @@ function RepeatSuggestionRow({
 }) {
   const { colors } = useTheme();
   return (
-    <View testID="ai-repeat" style={[styles.repeatRow, { backgroundColor: colors.card }]}>
+    <View testID="ai-repeat" style={[styles.repeatRow, { backgroundColor: colors.card2 }]}>
       <Feather name="repeat" size={14} color={colors.positive} />
       <View style={styles.flex}>
         {text !== null && (
@@ -608,7 +714,6 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderBottomWidth: StyleSheet.hairlineWidth,
     paddingVertical: 12,
-    marginBottom: 16,
   },
   // In left · Out center · Net right — columns are content-sized and pushed
   // apart by `space-between` on the strip (design §3), not equal-flex + centered.
@@ -618,12 +723,20 @@ const styles = StyleSheet.create({
   // exactly the content that changes on a day/month swap. `flex: 1` carries
   // forward the space `empty`/the `ScrollView` used to claim as a direct
   // child of `screen`.
-  dayList: { flex: 1 },
-  dayHeader: {
-    marginTop: 10,
-    paddingBottom: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+  dayList: { flex: 1, marginTop: 10 },
+  // The strip's clip: its height follows the fold (measured once, then scaled).
+  stripClip: { overflow: 'hidden' },
+  stripBox: { paddingBottom: 16 },
+  receipt: {
+    flexShrink: 1,
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 4,
+    marginTop: 6,
   },
+  receiptScroll: { flexGrow: 0, flexShrink: 1 },
+  totalAmount: { fontFamily: mono.bold },
   dayHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -661,14 +774,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 60 },
+  empty: { alignItems: 'center', justifyContent: 'center', paddingVertical: 20 },
   emptyText: { textAlign: 'center' },
-  list: { paddingBottom: 8 },
-  dayCard: {
-    width: '100%',
-    marginTop: 6,
-    gap: 6,
-    borderRadius: metrics.cardRadius,
-    paddingHorizontal: 0,
-  },
+  list: { paddingTop: 6 },
 });

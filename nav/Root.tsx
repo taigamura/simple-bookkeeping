@@ -62,7 +62,7 @@ import { useOnDeviceAi } from '../ai/AiProvider';
 import type { ParsedEntry } from '../ai/contract';
 import { useAiFeatures } from '../ai/useAiFeatures';
 import { detectLanguage, strings } from '../i18n';
-import { AD_START_DELAY_MS, BANNER_HEIGHT } from '../platform/adConfig';
+import { AD_START_DELAY_MS, BANNER_HEIGHT, BANNER_WIDTH } from '../platform/adConfig';
 import { adsAvailable, initAds } from '../platform/ads';
 import { entrySaved } from '../platform/haptics';
 import { useRemoveAds } from '../platform/useRemoveAds';
@@ -83,6 +83,7 @@ import type { TodayGlide } from '../ui/CalendarGrid';
 import { MilestoneCard } from '../ui/MilestoneCard';
 import { AppShell } from './AppShell';
 import { BannerAdSlot } from './BannerAdSlot';
+import { HouseAd } from './HouseAd';
 import { BottomSheet, SHEET_ANIMATION_DURATION } from './BottomSheet';
 import { ACCESSORY_RESERVE, NATIVE_ACCESSORY_CLEARANCE, OrbAccessory } from './OrbAccessory';
 import { NativeTabHost } from './NativeTabHost';
@@ -628,14 +629,23 @@ function Shell({
   // One banner, docked at the top of both tabs, under the safe area and above
   // each screen's header (moved from above the tab bar after the build-78
   // device check, 2026-12-04). `adsReserved`: the band is held for the banner
-  // from launch so arming it doesn't shove the content down; a no-fill
-  // collapses it for the session.
+  // from launch so arming it doesn't shove the content down. A no-fill no
+  // longer collapses it (2026-12-19, owner: "always show ads"): HouseAd holds
+  // the band and the banner is retried on a backoff (`bannerAttempt`).
   // `adsArmed`: the quiet-launch gate. Nothing loads (SDK init included) until
   // the app has sat `AD_START_DELAY_MS` with no sheet open, so the first
   // launch's switch sheet and the launch logo come up clean.
   const [bannerFailed, setBannerFailed] = useState(false);
   const [adsArmed, setAdsArmed] = useState(false);
-  const adsReserved = !state.adsRemoved && adsAvailable() && !bannerFailed;
+  const [bannerAttempt, setBannerAttempt] = useState(0);
+  const adsReserved = !state.adsRemoved && adsAvailable();
+  useEffect(() => {
+    if (!bannerFailed || !adsReserved) return;
+    // 30s, 60s, 2m, 4m, then every 5m while the app is open.
+    const delay = Math.min(30_000 * 2 ** Math.min(bannerAttempt, 4), 300_000);
+    const timer = setTimeout(() => setBannerAttempt((n) => n + 1), delay);
+    return () => clearTimeout(timer);
+  }, [bannerFailed, adsReserved, bannerAttempt]);
   useEffect(() => {
     if (adsArmed || !adsReserved || sheet !== null) return;
     const timer = setTimeout(() => {
@@ -647,7 +657,8 @@ function Shell({
   const removeAds = useRemoveAds({
     owned: state.adsRemoved,
     setOwned: (adsRemoved) => update({ adsRemoved }),
-    settingsOpen: sheet === 'settings',
+    // The price is fetched once something shows it: Settings, or the HouseAd.
+    settingsOpen: sheet === 'settings' || bannerFailed,
     notify,
   });
 
@@ -1231,7 +1242,7 @@ function Shell({
   // top padding is the gap under it. Bottom clearance is the orb's only.
   const bannerBand = adsReserved ? BANNER_TOP_GAP + BANNER_HEIGHT : 0;
   const renderBody = (which: Tab) => {
-    if (!orbOn && bannerBand === 0) return renderTab(which);
+    if (NATIVE_TABS && !orbOn && bannerBand === 0) return renderTab(which);
     if (NATIVE_TABS) {
       return (
         <View
@@ -1246,7 +1257,14 @@ function Shell({
     }
     return (
       <View style={[styles.flex, { paddingTop: bannerBand }]}>
-        <View style={[styles.flex, orbOn && { marginBottom: ACCESSORY_RESERVE + cardBarInset }]}>
+        {/* Web/Android: the tab layers run under the floating bar, so the body
+            stops above it (and above the orb card), as the native Scene does. */}
+        <View
+          style={[
+            styles.flex,
+            { marginBottom: orbOn ? ACCESSORY_RESERVE + cardBarInset : cardBarInset },
+          ]}
+        >
           {renderTab(which)}
         </View>
         {orbOn && <OrbAccessory variant="card" barInset={cardBarInset} {...orbProps(which)} />}
@@ -1265,7 +1283,18 @@ function Shell({
         pointerEvents="box-none"
         style={[styles.adDock, { display: sheet === null ? 'flex' : 'none' }]}
       >
-        <BannerAdSlot onFailed={() => setBannerFailed(true)} />
+        <View style={styles.adBox}>
+          <BannerAdSlot
+            key={bannerAttempt}
+            onFailed={() => setBannerFailed(true)}
+            onLoaded={() => setBannerFailed(false)}
+          />
+          {bannerFailed && (
+            <View style={StyleSheet.absoluteFill}>
+              <HouseAd price={removeAds.price} busy={removeAds.busy} onBuy={removeAds.onBuy} />
+            </View>
+          )}
+        </View>
       </View>
     ) : null;
 
@@ -1497,6 +1526,7 @@ const BANNER_TOP_GAP = 4;
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  adBox: { width: BANNER_WIDTH, height: BANNER_HEIGHT },
   adDock: {
     position: 'absolute',
     top: BANNER_TOP_GAP,

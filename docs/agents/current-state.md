@@ -5,7 +5,7 @@ Claude session by `.claude/hooks/session-context.sh`. **Update it in the same
 change whenever a release ships, a decision lands, or an open item closes.**
 Keep it under ~60 lines; durable reasoning belongs in `docs/adr/`.
 
-_Last updated: 2026-12-18 (1.2.1 crash fix → internal TestFlight)_
+_Last updated: 2026-12-19 (overnight: simplified day list, HouseAd, forecast guard)_
 
 ## Release
 
@@ -14,8 +14,11 @@ _Last updated: 2026-12-18 (1.2.1 crash fix → internal TestFlight)_
   glided the ring: its fade callback lacked `'worklet'` (callbacks passed to `withApp*`
   wrappers aren't auto-workletized). Rule + guard test: theme/motion.ts,
   theme/workletCallbacks.test.ts. **Build 80 uploaded 2026-12-18** (main `f46a022`,
-  `build-1797521572404.ipa`, eas submit OK). App Store submission of 1.2.1 is the owner's go
-  (bundle the JA subtitle/keyword fix suito-1212-4 with it).
+  `build-1797521572404.ipa`, eas submit OK). **SUBMITTED 2026-12-18 18:48 JST (owner go):**
+  version `9da59b85` (AFTER_APPROVAL, build 80), review submission `4f5b675f`,
+  WAITING_FOR_REVIEW. Listing pushed with it: JA subtitle 登録不要・シンプル + keywords
+  ウィジェット (suito-1212-4), whatsNew "Bug fixes." / 「不具合を修正しました。」. Age rating
+  Advertising = yes (checked). Measure suito-1212-4: JA Search imp/day 7d before vs after live.
 
 - App: **Suito** (bundle `com.taigamura.kaji`; ASC listing name is "Suito",
   verified via API 2026-10-03). Version **1.0 is live** on the App Store.
@@ -43,6 +46,7 @@ _Last updated: 2026-12-18 (1.2.1 crash fix → internal TestFlight)_
   `attributes.submitted: true` with the relationship; it returned 500 but the
   link stuck, so verify with GET). Event PUBLISHED; rating prompt (expo-store-review) in build 74.
   Launch post drafts in `docs/marketing/launch-1.1/` (not posted).
+- **2026-12-19: 1.2.1 LIVE** (build 80 crash fix, READY_FOR_SALE; first seen by app-trends status check 2026-12-18 22:42 UTC).
 - **2026-12-10: 1.2.0 LIVE** (READY_FOR_SALE, released 2026-12-09 09:52 UTC; app-trends status check). AdMob app readiness Requires review → **Ready** (ad serving enabled).
 - **2026-12-09: 1.2.0 REJECTED** by App Review (app-trends status check; 1.1.0 still live). Reason not fetched: read ASC Resolution Center, fix, resubmit.
 - **1.2.0 REJECTED 2026-12-09 (2.3.6 Accurate Metadata, automated): app shows ads
@@ -85,6 +89,32 @@ _Last updated: 2026-12-18 (1.2.1 crash fix → internal TestFlight)_
   global, fails with a bare "GraphQL request failed".
 
 ## Recent decisions
+
+- **2026-12-18/19 (owner): branch `feat/ledger-calc`, 1.2.2 → TestFlight only (not merged,
+  not submitted).** Flat Add expense CTA (no sink/glow; amends ADR-0007 P-C); web bar matches
+  the iOS 26 native bar (owner screenshot canonical); Calculator A (classic grid, = two rows
+  tall, tinted operators); Day list C2 (day = receipt of one-line rows + TOTAL; month folds to
+  compact 30pt cells with totals beside it when the receipt wouldn't fit; pager sized to the
+  cursor month, no blank 6th row). Web body now stops above the floating bar like native.
+  Options canvas: https://claude.ai/artifact/8aXboTbAETGwzTYNPkLg5f. **Revert:** `main` is
+  untouched (`f9f40fb`); tag `revert/pre-ledger-calc` = CTA + bar only; C2 and Calc A are
+  separate commits on the branch. **1.2.2 (81) uploaded to TestFlight 2026-12-19** (branch
+  `625cf0d`, `build-1797610308660.ipa`, EAS submission `e6e0931c`). Not submitted for review;
+  1.2.1 (80) is still the one in App Review.
+- **2026-12-19 overnight (owner: "simplify more", "always show ads", auto-go to TestFlight):**
+  Day list simplified (rows = category · note · amount, no time; date + day total in the
+  header; no rules/count/footer); folded month is full width with 32pt cells and the
+  In/Out/Net strip slides away, cell height + strip morph over 320ms (reduced motion: cut).
+  Ads: no-fill shows a HouseAd (Remove ads) and retries the banner; Google 3p SKAdNetwork
+  list added (ADR-0009 amendment). AI: forecast line must state the month-end projection in
+  "you" voice, else a fixed line (`forecastLine`); Swift prompt tightened. Owner may ask to
+  revert: these are separate commits after `eee59b8` on `feat/ledger-calc`. **1.2.2 (83) uploaded to
+  TestFlight 2026-12-19 03:5x JST** (`84709fd`, `build-1797622123611.ipa`, EAS submission
+  `120cd9cf`); not submitted for review. Build 82 died at codesign (errSecInternalComponent)
+  while another app's Unity build swapped the Mac's keychain list; rerun after it finished. Compact
+  cells then got a smaller number (11pt) and dot stage (owner: "dates and dots a little
+  crammed"), via `calendarDensity`. **1.2.2 (84) uploaded to TestFlight 2026-12-19 ~13:xx JST**
+  (`853f7c4`, `build-1797653389035.ipa`, EAS submission `288c3867`); not submitted for review.
 
 - **Banner ads + Remove ads (ADR-0009, 2026-12-04, for 1.2.0):** one 320×50
   banner at the TOP of both tabs (under the safe area, above the header;

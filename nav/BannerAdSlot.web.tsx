@@ -4,15 +4,23 @@
  * the banner's geometry (at the top, clear of content, gone under sheets
  * and after Remove ads) on the exported web build.
  */
-import React from 'react';
+import React, { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { strings } from '../i18n';
 import { BANNER_HEIGHT, BANNER_WIDTH } from '../platform/adConfig';
 import { Txt, useTheme } from '../theme';
 
-export function BannerAdSlot(_props: { onFailed: () => void }) {
+/** `?adfill=none` simulates AdMob's no-fill so e2e can drive the HouseAd. */
+const NO_FILL = typeof location !== 'undefined' && /[?&]adfill=none\b/.test(location.search);
+
+export function BannerAdSlot({ onFailed, onLoaded }: { onFailed: () => void; onLoaded?: () => void }) {
   const { colors } = useTheme();
+  useEffect(() => {
+    if (NO_FILL) onFailed();
+    else onLoaded?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
     <View
       testID="ad-banner"

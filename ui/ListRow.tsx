@@ -68,6 +68,13 @@ interface ListRowProps {
   onDelete?: () => void;
   /** Registers the open row so its action can be dismissed by the parent. */
   onSwipeableOpen?: (swipeable: Swipeable) => void;
+  /**
+   * `card` (default): emoji tile, category over note, amount over timestamp.
+   * `ledger`: one receipt line inside the Calendar's day receipt (Day list C2,
+   * 2026-12-18): time · category · note · amount, ~40pt tall, hairline between
+   * rows. The day is in the receipt header, so only the time is shown.
+   */
+  variant?: 'card' | 'ledger';
 }
 
 export function ListRow({
@@ -78,6 +85,7 @@ export function ListRow({
   onPress,
   onDelete,
   onSwipeableOpen,
+  variant = 'card',
 }: ListRowProps) {
   const { colors } = useTheme();
   const { enabled } = useMotion();
@@ -89,13 +97,31 @@ export function ListRow({
   const timestamp = stamp(entry.timestamp);
   const timestampLabel = entry.timestampInferred ? `~${timestamp}` : timestamp;
 
+  const ledger = variant === 'ledger';
+  const surface = ledger ? colors.card : colors.card2;
   const rowStyle = [
-    styles.row,
-    { backgroundColor: colors.card2 },
+    ledger ? styles.ledgerRow : styles.row,
+    { backgroundColor: surface },
     !first && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hair },
   ];
 
-  const content = (
+  const content = ledger ? (
+    <>
+      <Txt variant="listItem" numberOfLines={1} style={styles.ledgerCat}>
+        {entry.category}
+      </Txt>
+      <Txt variant="secondary" tone="muted" numberOfLines={1} style={styles.ledgerNote}>
+        {entry.note}
+      </Txt>
+      <Txt
+        variant="inlineAmount"
+        tone={entry.type === 'income' ? 'positive' : 'ink'}
+        numberOfLines={1}
+      >
+        {signed(value, symbol)}
+      </Txt>
+    </>
+  ) : (
     <>
       <View style={[styles.tile, { backgroundColor: colors.card2 }]}>
         {/* Decorative: the category name is already the row title right beside it. */}
@@ -149,11 +175,15 @@ export function ListRow({
     ) : (
       <View style={rowStyle}>{content}</View>
     );
+  const rowTestID = ledger ? 'ledger-row' : undefined;
 
   // This surface is deliberately inside Swipeable's translated child tree.
   // The card must travel with the item, not remain as a background layer.
   const rowSurface = (
-    <View style={[styles.rowSurface, { backgroundColor: colors.card2 }]}>
+    <View
+      testID={rowTestID}
+      style={[ledger ? styles.ledgerSurface : styles.rowSurface, { backgroundColor: surface }]}
+    >
       {row}
     </View>
   );
@@ -240,6 +270,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
+  ledgerRow: {
+    width: '100%',
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    height: 44,
+  },
+  ledgerSurface: { width: '100%', alignSelf: 'stretch', overflow: 'hidden' },
+  ledgerCat: { flexShrink: 0, maxWidth: '40%' },
+  ledgerNote: { flex: 1, minWidth: 0 },
   rowSurface: {
     width: '100%',
     alignSelf: 'stretch',

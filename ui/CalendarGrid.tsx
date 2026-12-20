@@ -47,6 +47,7 @@ import {
   withAppTiming,
 } from '../theme';
 import { DayCell } from './DayCell';
+import { useCalendarDensity } from './calendarDensity';
 
 /** A request to glide the selection ring from `fromDay` onto the selected day. */
 export interface TodayGlide {
@@ -62,7 +63,7 @@ export const GLIDE_SPRING = { damping: 16, stiffness: 200, mass: 1 } as const;
 const GLIDE_FRESH_MS = 1500;
 /** How long the ring rests on today before fading. */
 const GLIDE_HOLD_MS = 700;
-/** Slot padding (styles.slot) and how far the ring sits outside the cell. */
+/** Default slot padding (roomy density; see calendarDensity.ts). */
 const SLOT_PAD = 3;
 const RING_OUTSET = 3;
 
@@ -89,6 +90,8 @@ interface CalendarGridProps {
   /** Return-to-today ring glide onto `selectedDay` (T-C). */
   glide?: TodayGlide | null;
   onSelectDay: (day: number) => void;
+  /** Reports this grid's natural height (the pager sizes itself to the cursor month's). */
+  onHeight?: (height: number) => void;
 }
 
 /**
@@ -122,9 +125,12 @@ export function CalendarGrid({
   pulseNonce,
   glide,
   onSelectDay,
+  onHeight,
 }: CalendarGridProps) {
   const weeks = monthWeeks(y, m);
   const { colors } = useTheme();
+  const density = useCalendarDensity();
+  const slotPad = density.slotPad;
   const { enabled } = useMotion();
 
   // Cell geometry, relative to the grid: row y/height + slot x/width.
@@ -138,8 +144,11 @@ export function CalendarGrid({
     const row = rows.current[wi];
     const slot = slots.current[`${wi}-${di}`];
     if (!row || !slot) return null;
-    return { x: slot.x + SLOT_PAD, y: row.y, w: slot.w - SLOT_PAD * 2, h: row.h };
+    return { x: slot.x + slotPad, y: row.y, w: slot.w - slotPad * 2, h: row.h };
   };
+
+  const animatedH = density.animatedCellHeight;
+  const weekStyle = useAnimatedStyle(() => (animatedH ? { height: animatedH.value } : {}));
 
   const [ringOn, setRingOn] = useState(false);
   const ringX = useSharedValue(0);
@@ -206,7 +215,7 @@ export function CalendarGrid({
   }
 
   return (
-    <View>
+    <View onLayout={onHeight ? (e) => onHeight(e.nativeEvent.layout.height) : undefined}>
       <View style={styles.headerRow}>
         {WEEKDAYS.map((wd, i) => (
           <View key={i} style={styles.headSlot}>
@@ -217,11 +226,11 @@ export function CalendarGrid({
         ))}
       </View>
 
-      <View style={styles.grid}>
+      <View style={[styles.grid, { rowGap: density.rowGap }]}>
         {weeks.map((week, wi) => (
-          <View
+          <Animated.View
             key={wi}
-            style={styles.weekRow}
+            style={[styles.weekRow, animatedH && weekStyle]}
             testID="calendar-week"
             onLayout={(e: LayoutChangeEvent) => {
               const { y: rowY, height } = e.nativeEvent.layout;
@@ -231,7 +240,7 @@ export function CalendarGrid({
             {week.map((day, di) => (
               <View
                 key={di}
-                style={styles.slot}
+                style={[styles.slot, { paddingHorizontal: slotPad }]}
                 onLayout={(e: LayoutChangeEvent) => {
                   const { x, width } = e.nativeEvent.layout;
                   slots.current[`${wi}-${di}`] = { x, w: width };
@@ -250,7 +259,7 @@ export function CalendarGrid({
                 )}
               </View>
             ))}
-          </View>
+          </Animated.View>
         ))}
         {ringOn && (
           <Animated.View

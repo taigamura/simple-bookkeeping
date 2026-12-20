@@ -90,3 +90,23 @@ export function buildForecastFacts(state: AppState, today: YMD, _locale: Locale)
   }
   return facts;
 }
+
+const OFF_VOICE = /\b(we|us|our|ours|let's)\b/i;
+
+/**
+ * The forecast line as shown: the model's draft only when it states the
+ * month-end projection and speaks to the user as "you"; otherwise a fixed line
+ * (2026-12-19: on device the model wrote "Food came to ¥10,624 so far this
+ * month, helping keep us on track", which is neither a forecast nor in voice).
+ * A skip (no draft) still hides the line.
+ * Returns a cited template; `renderCited` still fills the number.
+ */
+export function forecastLine(draft: string | null, _facts: Fact[], locale: Locale): string | null {
+  if (draft === null) return null; // the model chose silence: keep it
+  const ok =
+    draft.includes('{f:forecast-month-end}') && !OFF_VOICE.test(draft.replace(/\{f:[^}]+\}/g, ' '));
+  if (ok) return draft;
+  return locale === 'ja'
+    ? 'このペースだと月末は {f:forecast-month-end} になりそう。'
+    : 'At this pace the month ends near {f:forecast-month-end}.';
+}

@@ -26,7 +26,7 @@
         "privacyPolicyUrl": "https://taigamura.github.io/simple-bookkeeping/privacy.html",
         "supportUrl": "https://github.com/taigamura/simple-bookkeeping",
         "marketingUrl": "https://taigamura.github.io/simple-bookkeeping/",
-        "releaseNotes": "Suito 1.2\n\n- The keypad shows your whole sum (1,200 + 300 × 2) and the total as you type\n- Type a new category right in the entry screen, and Suito AI suggests one from your note\n- Home Screen, Lock Screen and Control Center widgets, including a month calendar\n- Share a monthly receipt card (percentages only, unless you choose to show amounts)\n- Switch from Zaim, MoneyForward ME or Okane Reco in 30 seconds, plus CSV export\n- Livelier motion, a card when a month ends under budget, and back to today after a break\n- A small banner ad at the top. Remove it for good with a one-time purchase."
+        "releaseNotes": "Bug fixes."
       },
       "ja": {
         "title": "Suito - AI家計簿・簡単カレンダー",
@@ -61,7 +61,7 @@
         "privacyPolicyUrl": "https://taigamura.github.io/simple-bookkeeping/privacy.html",
         "supportUrl": "https://github.com/taigamura/simple-bookkeeping",
         "marketingUrl": "https://taigamura.github.io/simple-bookkeeping/",
-        "releaseNotes": "Suito 1.2\n\n・入力中の計算式（1,200 + 300 × 2）と合計が見えるように\n・入力画面でカテゴリを追加。メモからSuito AIがカテゴリを提案\n・ホーム画面、ロック画面、コントロールセンターのウィジェット（月のカレンダーも）\n・月のふりかえりをレシート風カードで共有（金額は表示を選んだときだけ）\n・Zaim、マネーフォワード ME、おカネレコから30秒で乗り換え、CSV書き出しも\n・動きを一新。予算内で終えた月にはお祝いカード、しばらく離れたら今日に戻ります\n・画面上部に小さなバナー広告を表示。買い切りの購入で非表示にできます"
+        "releaseNotes": "不具合を修正しました。"
       }
     }
   }

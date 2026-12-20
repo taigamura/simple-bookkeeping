@@ -18,9 +18,16 @@ jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }));
 jest.mock('expo-file-system', () => ({ File: class {} }));
 // Jest has no AdMob module; stand in a present one and a plain banner box.
 jest.mock('../platform/ads', () => ({ adsAvailable: () => true, initAds: jest.fn(async () => {}) }));
+/** Each mounted slot reports here; tests resolve it as a fill or a no-fill. */
+const slots: { onFailed: () => void; onLoaded?: () => void }[] = [];
 jest.mock('./BannerAdSlot', () => {
   const { View } = require('react-native');
-  return { BannerAdSlot: () => <View testID="ad-banner" /> };
+  return {
+    BannerAdSlot: (props: { onFailed: () => void; onLoaded?: () => void }) => {
+      slots.push(props);
+      return <View testID="ad-banner" />;
+    },
+  };
 });
 jest.mock('../platform/iap', () => ({
   checkRemoveAdsOwned: jest.fn(async () => false),
@@ -160,4 +167,31 @@ it('launch re-validation upgrades only', async () => {
   await act(async () => {});
   expect(checkRemoveAdsOwned).toHaveBeenCalledTimes(2);
   expect(updates.every((s) => s.adsRemoved)).toBe(true);
+});
+
+it('no fill: a house card holds the band, and the banner is retried until it fills', async () => {
+  slots.length = 0;
+  render(<Harness initial={QUIET} />);
+  await act(async () => {
+    jest.advanceTimersByTime(AD_START_DELAY_MS + 10);
+  });
+  const first = slots.length;
+  await act(async () => {
+    slots[slots.length - 1].onFailed();
+  });
+  expect(screen.getByTestId('ad-house')).toBeTruthy();
+  expect(visible()).toBe(true); // the band is kept, not collapsed
+
+  // 30s later a fresh slot is mounted (a new ad request).
+  const mountedBefore = slots.length;
+  await act(async () => {
+    jest.advanceTimersByTime(30_000 + 10);
+  });
+  expect(slots.length).toBeGreaterThan(mountedBefore);
+  expect(slots.length).toBeGreaterThan(first);
+  await act(async () => {
+    slots[slots.length - 1].onLoaded?.();
+  });
+  expect(screen.queryByTestId('ad-house')).toBeNull();
+  expect(screen.getByTestId('ad-banner')).toBeTruthy();
 });

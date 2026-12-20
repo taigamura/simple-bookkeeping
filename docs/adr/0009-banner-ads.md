@@ -72,3 +72,24 @@ the bar and the orb strip again, so `NativeTabHost`'s `onBarHeight` and the
 the top band instead. Same hide rules and still exactly one banner. Pinned by
 `e2e/ads.spec.ts` (banner under the frame top, above the header, nothing
 overlapping it, scrolled or not, far from the bar).
+
+## Amendment (2026-12-19): no-fill keeps the band (owner: "always show ads")
+
+On device the banner vanished for whole sessions: one no-fill collapsed the
+band until relaunch. Now:
+
+- **The band is never collapsed by a no-fill.** `HouseAd` (Suito's own quiet
+  card, same 320×50 box) covers it and offers the one-time Remove ads (price
+  fetched once it shows). No tracking, no network of its own.
+- **The real banner is retried** by remounting the slot on a backoff (30 s,
+  60 s, 2 min, 4 min, then every 5 min); a fill (`onAdLoaded`) clears the house
+  card.
+- **Fill:** `skAdNetworkItems` now carries Google's full third-party buyer
+  list (50 ids from developers.google.com/admob/ios/3p-skadnetworks, fetched
+  2026-12-19), as this ADR said to do if fill was poor.
+- Web: `?adfill=none` simulates a no-fill; pinned by `e2e/ads.spec.ts`
+  ("no fill: a house card…") and `nav/Root.ads.test.tsx`.
+- Considered and not done: interstitial / app-open (intrusive), rewarded (no
+  reward to give), native ads in the day list (reads as an entry).
+  Anchored adaptive banners could raise eCPM but change the band height per
+  device; revisit with real fill data.

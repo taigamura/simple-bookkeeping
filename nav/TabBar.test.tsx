@@ -50,11 +50,12 @@ describe('TabBar', () => {
     expect(inactive.color).not.toBe(light.positive);
   });
 
-  it('gives the ＋ FAB an accent glow (design §12)', () => {
+  it('draws the ＋ as a plain glass circle: no accent fill, no glow (native bar, 2026-12-18)', () => {
     renderBar();
     const fab = StyleSheet.flatten(screen.getByLabelText('Add entry').props.style);
-    expect(fab.shadowColor).toBe(light.positive);
-    expect(fab.shadowOpacity).toBe(0.3);
+    expect(fab.shadowColor).toBeUndefined();
+    expect(fab.backgroundColor).not.toBe(light.positive);
+    expect(fab.borderRadius).toBe(fab.width / 2);
   });
 
   it('fires onAdd when the FAB is pressed', () => {
