@@ -5,10 +5,11 @@ Claude session by `.claude/hooks/session-context.sh`. **Update it in the same
 change whenever a release ships, a decision lands, or an open item closes.**
 Keep it under ~60 lines; durable reasoning belongs in `docs/adr/`.
 
-_Last updated: 2026-12-21 (1.2.2 merged to main + submitted)_
+_Last updated: 2026-12-21 (1.2.2 LIVE)_
 
 ## Release
 
+- **2026-12-21 (app-trends): 1.2.2 READY_FOR_SALE (LIVE).**
 - **2026-12-21: 1.2.2 SUBMITTED (owner go), WAITING_FOR_REVIEW.** PR #159 merged
   (merge commit `018d4ed`, per-change commits kept for revert; pre-change tag
   `revert/pre-ledger-calc`). Version `963a6af2` (AFTER_APPROVAL, build 84 =
