@@ -39,7 +39,7 @@ pm item suito-1226-1. Docs only: nothing applied, no version created. The propos
 - **1.2.1 (subtitle シンプル) did not recover search.** Search impressions/day: 63 for 12-10..18 (1.2.0), 99 for 12-19..24, but 140 and 206 of that fall on release days (12-19, 12-21); 12-22..24 average 54. Target was ≥100.
 - **The 12-10 step is mostly Suito's own, not shared with kanpai.** See the table. kanpai barely moved in the six days when Suito lost 70%.
 - **Losing 広告なし from the subtitle is still the leading suspect, not proven.** ASC keywords for 1.1.0 and 1.2.0 are identical, and the name didn't change in 66fdc88, so the subtitle word was the only indexed text that changed at 1.2.0. Today Suito is unranked for 家計簿 広告なし. No rank from before 1.2.0 was recorded, so the loss of that rank can't be shown.
-- **We don't rank for any head term** (家計簿, 家計簿 アプリ, かんたん家計簿, お小遣い帳, 節約, 貯金, 予算管理). With 3 ratings against 10-app medians in the thousands, wording won't change that.
+- **We don't rank for any head term** (家計簿, 家計簿 アプリ, かんたん家計簿, お小遣い帳, 節約, 貯金, 予算管理). We have 3 ratings; the top-10 medians for these run from about 670 to 74,000. Wording alone is unlikely to change that (pm's read).
 
 ### Shared cause? Suito vs kanpai, App Store Search impressions/day (mean)
 | window | Suito | kanpai |
