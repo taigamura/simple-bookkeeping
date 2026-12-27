@@ -5,9 +5,14 @@ Claude session by `.claude/hooks/session-context.sh`. **Update it in the same
 change whenever a release ships, a decision lands, or an open item closes.**
 Keep it under ~60 lines; durable reasoning belongs in `docs/adr/`.
 
-_Last updated: 2026-12-21 (1.2.2 LIVE)_
+_Last updated: 2026-12-27 (1.2.3 prepared, 1.2.2 live)_
 
 ## Release
+
+- **2026-12-27: 1.2.3 = search listing release (pm suito-1227-1), internal TestFlight only.**
+  App code identical to build 84 (only the version changed). `store.config.json`: JA subtitle
+  登録不要 → 固定費管理, keyword 固定費 → 登録不要, whatsNew = maintenance update. Not on the App Store:
+  no ASC version, listing not pushed, not submitted (waits for the owner's go).
 
 - **2026-12-21 (app-trends): 1.2.2 READY_FOR_SALE (LIVE).**
 - **2026-12-21: 1.2.2 SUBMITTED (owner go), WAITING_FOR_REVIEW.** PR #159 merged
@@ -189,7 +194,7 @@ _Last updated: 2026-12-21 (1.2.2 LIVE)_
   5 min, recap PNG capture (Skia offscreen) + share, all widget families +
   StandBy + control deep link, App Group migration from 1.1.0, "EXPENSE"
   caption tight under large amounts (0.95 line height).
-- JA keywords full (98/100 chars): adding Zaim/乗り換え means dropping one. Next version carries the JA subtitle fix (広告なし→シンプル, ウィジェット to keywords; `docs/marketing/aso-1.2.x.md`, pm suito-1212-4): push with `npm run listing -- --push` once a version is editable.
+- JA keywords full (98/100 chars): adding Zaim/乗り換え means dropping one. 1.2.3 carries the 固定費管理 subtitle (`docs/marketing/aso-1.2.x.md`, pm suito-1227-1): push with `npm run listing -- --push` once 1.2.3 is editable.
 
 - **Device-verify the orb accessory + voice auto-save on build 75 (live, released unchecked):** strip height/
   `inline` placement when the bar minimizes, `NATIVE_ACCESSORY_CLEARANCE` (56,

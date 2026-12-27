@@ -164,6 +164,8 @@ Full keywords:
 - Expected (pm's estimate, not measured): a top-100 rank for 固定費管理 or サブスク管理. That alone may not bring back 100 impressions/day.
 
 ## Apply and measure
+Status 2026-12-27: `store.config.json` carries this proposal for 1.2.3 (pm suito-1227-1); not pushed to App Store Connect. Confound when measuring: the New Year In-App Event, 1/1–1/31.
+
 1. With the next version in Prepare for Submission: edit `store.config.json`, then `npm run listing -- --push`.
 2. Two weeks after it is live, re-measure these terms. Success = top 100 for 固定費管理 or サブスク管理, with AI家計簿 still in the top 10.
 3. Search impressions/day: compare 7 days without a release against 54 (12-22..24, only 3 days). Don't count release days.

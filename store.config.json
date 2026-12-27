@@ -26,11 +26,11 @@
         "privacyPolicyUrl": "https://taigamura.github.io/simple-bookkeeping/privacy.html",
         "supportUrl": "https://github.com/taigamura/simple-bookkeeping",
         "marketingUrl": "https://taigamura.github.io/simple-bookkeeping/",
-        "releaseNotes": "See more of your day at a glance: a simpler expense list, and a calendar that folds smaller on busy days. The calculator now uses a familiar keypad layout."
+        "releaseNotes": "A small maintenance update. Everything works the same as before."
       },
       "ja": {
         "title": "Suito - AI家計簿・簡単カレンダー",
-        "subtitle": "レシート読み取り・音声入力・登録不要・シンプル",
+        "subtitle": "レシート読み取り・音声入力・固定費管理・シンプル",
         "keywords": [
           "無料",
           "かんたん",
@@ -47,7 +47,7 @@
           "やりくり",
           "ウィジェット",
           "お金",
-          "固定費",
+          "登録不要",
           "サブスク",
           "一人暮らし",
           "オフライン",
@@ -61,7 +61,7 @@
         "privacyPolicyUrl": "https://taigamura.github.io/simple-bookkeeping/privacy.html",
         "supportUrl": "https://github.com/taigamura/simple-bookkeeping",
         "marketingUrl": "https://taigamura.github.io/simple-bookkeeping/",
-        "releaseNotes": "1日の支出が一目で見やすくなりました。支出が多い日はカレンダーが小さく折りたたまれ、電卓は見慣れた配列になりました。"
+        "releaseNotes": "小さなメンテナンス更新です。使い方や機能に変更はありません。"
       }
     }
   }
