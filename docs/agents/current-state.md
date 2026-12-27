@@ -13,6 +13,8 @@ _Last updated: 2026-12-27 (1.2.3 prepared, 1.2.2 live)_
   App code identical to build 84 (only the version changed). `store.config.json`: JA subtitle
   登録不要 → 固定費管理, keyword 固定費 → 登録不要, whatsNew = maintenance update. Not on the App Store:
   no ASC version, listing not pushed, not submitted (waits for the owner's go).
+  **1.2.3 (85) uploaded to TestFlight 2026-12-27** (main `0301a47`, `build-1798337791453.ipa`,
+  EAS submission `aa855224`).
 
 - **2026-12-21 (app-trends): 1.2.2 READY_FOR_SALE (LIVE).**
 - **2026-12-21: 1.2.2 SUBMITTED (owner go), WAITING_FOR_REVIEW.** PR #159 merged
